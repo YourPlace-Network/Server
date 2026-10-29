@@ -133,27 +133,26 @@
                                                                 <div id="nftAutoMintControls" class="accordion nftNested" hidden>
                                                                     <div class="accordion-item">
                                                                         <h2 class="accordion-header" id="headingNFTRegistration">
-                                                                            <button class="accordion-button button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseNFTRegistration" aria-expanded="false" aria-controls="collapseNFTRegistration"><b>Operator and Issuing Wallets</b></button>
-                                                                            <button id="nftRegistrationHelp" class="nftHelpButton" type="button" aria-label="Operator and issuing wallets setup help" aria-haspopup="dialog" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="yp-tooltip" title="Who manages minting and which wallets pay for it"><i class="bi bi-question-circle" aria-hidden="true"></i></button>
+                                                                            <button class="accordion-button button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseNFTRegistration" aria-expanded="false" aria-controls="collapseNFTRegistration"><b>Operator Settings</b></button>
+                                                                            <button id="nftRegistrationHelp" class="nftHelpButton" type="button" aria-label="Operator settings help" aria-haspopup="dialog" title="Operator settings"><i class="bi bi-question-circle" aria-hidden="true"></i></button>
                                                                         </h2>
                                                                         <div id="collapseNFTRegistration" class="accordion-collapse collapse" aria-labelledby="headingNFTRegistration" data-bs-parent="#nftAutoMintControls">
                                                                             <form id="nftRegistrationForm" class="accordion-body">
                                                                                 <p id="nftRegistrationSource" role="status" hidden></p>
                                                                                 <div class="nftFields">
-                                                                                    <div class="nftField"><div class="nftFieldHeading"><label for="nftOperatorNetwork">Operator network</label></div><select id="nftOperatorNetwork" class="form-select" aria-controls="nftRegistrationChains" required disabled></select></div>
+                                                                                    <div class="nftField"><div class="nftFieldHeading"><label for="nftOperatorNetwork">Operator network</label></div><select id="nftOperatorNetwork" class="form-select" required disabled></select></div>
                                                                                     <div class="nftField"><div class="nftFieldHeading"><label for="nftOperatorAddress">Operator wallet address</label></div><input id="nftOperatorAddress" class="form-control" type="text" autocomplete="off" spellcheck="false" required disabled></div>
                                                                                 </div>
-                                                                                <div id="nftRegistrationChains"></div>
                                                                                 <div class="nftToolbar">
-                                                                                    <button id="nftRegistrationSave" type="submit" class="btn btn-primary nftTextButton" title="Save operator and wallets" aria-label="Save operator and wallets" disabled><i class="bi bi-floppy"></i> Save</button>
-                                                                                    <span id="nftRegistrationStatus" role="status" aria-live="polite"></span>
+                                                                                    <button id="nftSaveOperator" type="submit" class="btn btn-primary nftTextButton" disabled><i class="bi bi-floppy"></i> Save operator</button>
+                                                                                    <span id="nftOperatorStatus" role="status" aria-live="polite"></span>
                                                                                 </div>
                                                                             </form>
                                                                         </div>
                                                                     </div>
                                                                     <form id="nftForm">
-                                                                        <section id="nftTemplate">
-                                                                            <h3>Welcome NFT</h3>
+                                                                        <section id="nftTemplate" class="nftSection" aria-labelledby="nftTemplateHeading">
+                                                                            <h3 id="nftTemplateHeading">Welcome NFT</h3>
                                                                             <div id="nftTemplatePreview" class="nftTemplatePreview" hidden></div>
                                                                             <div class="nftToolbar">
                                                                                 <button id="nftChooseTemplate" type="button" class="btn btn-secondary nftTextButton" aria-expanded="false" aria-controls="nftCollection" disabled><i class="bi bi-collection"></i> Choose</button>
@@ -174,15 +173,21 @@
                                                                                 </div>
                                                                             </div>
                                                                         </section>
-                                                                        <div id="nftChains" class="accordion"></div>
-                                                                        <div class="form-check form-switch">
-                                                                            <input class="form-check-input" type="checkbox" role="switch" id="nftLimitEnabled" aria-controls="nftDailyLimitControls" aria-expanded="false" disabled>
-                                                                            <label class="form-check-label" for="nftLimitEnabled">Daily Issuance Limit</label>
-                                                                        </div>
-                                                                        <div id="nftDailyLimitControls" class="nftNested" hidden>
-                                                                            <label id="nftDailyLimitLabel" for="nftDailyLimit" class="form-label" aria-live="polite">Mints Per Day (USD estimate unavailable)</label>
-                                                                            <input id="nftDailyLimit" type="number" min="1" max="1000000" step="1" value="100" class="form-control" disabled>
-                                                                        </div>
+                                                                        <section class="nftSection" aria-labelledby="nftNetworksHeading">
+                                                                            <h3 id="nftNetworksHeading">Networks</h3>
+                                                                            <div id="nftChains" class="accordion"></div>
+                                                                        </section>
+                                                                        <section class="nftSection" aria-labelledby="nftLimitsHeading">
+                                                                            <h3 id="nftLimitsHeading">Limits</h3>
+                                                                            <div class="form-check form-switch">
+                                                                                <input class="form-check-input" type="checkbox" role="switch" id="nftLimitEnabled" aria-controls="nftDailyLimitControls" aria-expanded="false" disabled>
+                                                                                <label class="form-check-label" for="nftLimitEnabled">Daily Issuance Limit</label>
+                                                                            </div>
+                                                                            <div id="nftDailyLimitControls" class="nftNested" hidden>
+                                                                                <label id="nftDailyLimitLabel" for="nftDailyLimit" class="form-label" aria-live="polite">Mints Per Day (USD estimate unavailable)</label>
+                                                                                <input id="nftDailyLimit" type="number" min="1" max="1000000" step="1" value="100" class="form-control" disabled>
+                                                                            </div>
+                                                                        </section>
                                                                     </form>
                                                                     <div class="accordion-item">
                                                                         <h2 class="accordion-header" id="headingNFTQueue">

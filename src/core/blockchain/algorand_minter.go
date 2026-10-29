@@ -155,6 +155,17 @@ func (chain *algoNFT) Credential(secret string) ([]byte, string, error) {
 	copy(address[:], key[32:])
 	return key, address.String(), nil
 }
+func (chain *algoNFT) Defaults(ctx context.Context, config *db.NFTChainConfig) error {
+	if config.ChainID != "" {
+		return nil
+	}
+	params, err := chain.client.SuggestedParams().Do(ctx)
+	if err != nil || len(params.GenesisHash) != 32 || bytes.Equal(params.GenesisHash, make([]byte, 32)) {
+		return errors.New("network_identity_unavailable")
+	}
+	config.ChainID = base64.StdEncoding.EncodeToString(params.GenesisHash)
+	return nil
+}
 func (chain *algoNFT) EstimateMintCost(ctx context.Context, config db.NFTChainConfig) (float64, error) {
 	params, err := chain.params(ctx, config)
 	if err != nil {

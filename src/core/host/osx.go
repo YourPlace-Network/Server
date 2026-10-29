@@ -15,7 +15,6 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
-	"os/user"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -247,42 +246,6 @@ func IsOnBattery() bool {
 	}
 	output := out.String()
 	return !strings.Contains(output, "'AC Power'")
-}
-func AddSecret(name string, secret string) {
-	currentUser, _ := user.Current()
-	cmd := exec.Command("security", "add-generic-password",
-		"-s", security.SanitizePathTraversal(name),
-		"-a", currentUser.Username,
-		"-w", security.SanitizePathTraversal(secret))
-	output, err := cmd.CombinedOutput()
-	if err != nil {
-		core.LogError("Failed to save secret: " + name)
-		return
-	}
-	core.LogDebug(string(output))
-}
-func GetSecret(name string) string {
-	currentUser, _ := user.Current()
-	cmd := exec.Command("security", "find-generic-password",
-		"-s", security.SanitizePathTraversal(name),
-		"-a", currentUser.Username,
-		"-w")
-	output, err := cmd.CombinedOutput()
-	if err != nil {
-		return ""
-	}
-	return strings.TrimSpace(string(output))
-}
-func DeleteSecret(name string) {
-	currentUser, _ := user.Current()
-	cmd := exec.Command("security", "delete-generic-password",
-		"-s", security.SanitizePathTraversal(name),
-		"-a", currentUser.Username)
-	_, err := cmd.CombinedOutput()
-	if err != nil {
-		core.LogError("Failed to delete secret: " + name + " - " + err.Error())
-		return
-	}
 }
 
 /* ------ OS Specific Business Logic ------ */

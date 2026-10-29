@@ -43,17 +43,39 @@ func NFTRoutes(router *gin.Engine, database *db.Database, minter *blockchain.Min
 			c.AbortWithStatus(http.StatusServiceUnavailable)
 			return
 		}
-		c.JSON(http.StatusOK, gin.H{"config": config, "ready": minter.Readiness(), "registration": registration, "registrationSource": source})
+		c.JSON(http.StatusOK, gin.H{"config": config, "ready": minter.Readiness(), "credentialAddresses": minter.CredentialAddresses(), "credentialSources": minter.CredentialSources(), "registration": registration, "registrationSource": source})
+	})
+	router.POST("/settings/content/nft/credentials", operator, func(c *gin.Context) {
+		var payload struct {
+			Network string `json:"network"`
+			Secret  string `json:"secret"`
+		}
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 2048)
+		decoder := json.NewDecoder(c.Request.Body)
+		decoder.DisallowUnknownFields()
+		if decoder.Decode(&payload) != nil || decoder.Decode(new(any)) != io.EOF {
+			c.AbortWithStatus(http.StatusBadRequest)
+			return
+		}
+		defer func() { payload.Secret = "" }()
+		ctx, cancel := context.WithTimeout(c.Request.Context(), 20*time.Second)
+		defer cancel()
+		sender, err := minter.SaveCredential(ctx, payload.Network, payload.Secret, c.GetString("blockchain"), c.GetString("accountAddress"))
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"status": err.Error()})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"sender": sender, "status": "Saved in OS secret storage"})
 	})
 	router.GET("/settings/content/nft/estimate", operator, func(c *gin.Context) {
 		ctx, cancel := context.WithTimeout(c.Request.Context(), 20*time.Second)
 		defer cancel()
-		cost, err := minter.EstimateMintUSD(ctx, c.Query("network"), c.GetString("blockchain"), c.GetString("accountAddress"))
+		cost, err := minter.EstimateMint(ctx, c.Query("network"), c.GetString("blockchain"), c.GetString("accountAddress"))
 		if err != nil {
 			c.AbortWithStatus(http.StatusServiceUnavailable)
 			return
 		}
-		c.JSON(http.StatusOK, gin.H{"mintUSD": cost})
+		c.JSON(http.StatusOK, cost)
 	})
 	router.POST("/settings/content/nft/registration", operator, func(c *gin.Context) {
 		var registration blockchain.NFTRegistration

@@ -3,14 +3,13 @@ set +x
 set -euo pipefail
 umask 077
 
-if [ -z "${YOURPLACE_MINTER_CREDENTIALS:-}" ]; then
+if [[ -z "${YOURPLACE_MINTER_BASE_PRIVATE_KEY:-}" && -z "${YOURPLACE_MINTER_ETHEREUM_PRIVATE_KEY:-}" && -z "${YOURPLACE_MINTER_ALGORAND_RECOVERY_PHRASE:-}" ]]; then
   echo 'No minter credentials configured; signing remains paused.'
   exit 0
 fi
 : "${INSTANCE_ID:?INSTANCE_ID is required}"
 AWS_REGION="${AWS_REGION:-us-east-1}"
 command -v session-manager-plugin >/dev/null || { echo 'Install the AWS Session Manager plugin before provisioning.'; exit 1; }
-jq -en 'env.YOURPLACE_MINTER_CREDENTIALS | fromjson | type == "object"' >/dev/null 2>&1 || { echo 'Invalid minter credential JSON.'; exit 1; }
 
 session_log=$(mktemp)
 tunnel_pid=''
@@ -24,7 +23,7 @@ cleanup() {
     aws ssm terminate-session --session-id "$session_id" --region "$AWS_REGION" >/dev/null 2>&1 || true
   fi
   rm -f "$session_log"
-  unset YOURPLACE_MINTER_CREDENTIALS
+  unset YOURPLACE_MINTER_ALGORAND_RECOVERY_PHRASE YOURPLACE_MINTER_BASE_PRIVATE_KEY YOURPLACE_MINTER_ETHEREUM_PRIVATE_KEY
 }
 trap cleanup EXIT
 trap 'exit 1' INT TERM
@@ -40,7 +39,11 @@ for attempt in $(seq 1 30); do
   sleep 2
 done
 if [ "$ready" -ne 1 ]; then echo 'Minter bootstrap tunnel unavailable.'; exit 1; fi
-jq -cn '{credentials: (env.YOURPLACE_MINTER_CREDENTIALS | fromjson)}' 2>/dev/null | \
+jq -cn '{credentials: ({
+  algorand: (env.YOURPLACE_MINTER_ALGORAND_RECOVERY_PHRASE // ""),
+  base: (env.YOURPLACE_MINTER_BASE_PRIVATE_KEY // ""),
+  ethereum: (env.YOURPLACE_MINTER_ETHEREUM_PRIVATE_KEY // "")
+} | with_entries(select(.value != "")))}' 2>/dev/null | \
   curl --noproxy '*' --fail --silent --show-error --max-time 60 \
     -H 'Content-Type: application/json' --data-binary @- \
     http://127.0.0.1:42431/credentials >/dev/null

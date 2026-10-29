@@ -161,7 +161,7 @@ func Nonce(length int) string {
 		}
 		n := number.Int64()
 		if n > 32 && n < 127 {
-			result += string(n)
+			result += string(rune(n))
 		}
 	}
 }

@@ -47,6 +47,7 @@ import {
 } from "./algorand";
 import {HttpGetJson} from "../network";
 import {
+    YP_NFT_CONTRACT_ADDRESS,
     baseAuthLogin,
     baseBurnCollectible,
     baseConnectAddress,
@@ -167,6 +168,7 @@ import {CIDToSubdomainURL} from "../ipfs";
 import {HttpPostJson} from "../network";
 import {IsValidAlgoAddress, IsValidBaseAddress, IsValidURL} from "../security";
 import {decodeAddress} from "algosdk";
+import {formatUnits, parseUnits} from "viem";
 import {LogError, LogInfo} from "../log";
 import {phantomSolanaAuthLogin, phantomSolanaConnectWallet, solanaDisconnectWallet} from "./solana";
 import {ShowDialogModal, ShowDialogModalHTML} from "../../components/modalDialog";
@@ -637,20 +639,34 @@ export function WalletGetExplorerAddressLink(address: string, blockchain?: strin
     }
     return "";
 }
-export function WalletGetSmallestUnit(chain: string): string {
-    switch (chain) {
-        case "algorand": return "microAlgos";
-        case "base":
-        case "ethereum": return "wei";
-        default: return "native units";
-    }
-}
 export function WalletGetNFTNetworks() {
     return [
-        {network: "base", label: "Base", collection: true, chainIdLabel: ""},
-        {network: "ethereum", label: "Ethereum", collection: true, chainIdLabel: ""},
-        {network: "algorand", label: "Algorand", collection: false, chainIdLabel: "Genesis hash (base64)"},
+        {network: "base", label: "Base", collection: true, chainIdLabel: "", credentialLabel: "Private key", currency: "ETH", decimals: 18, defaultContract: YP_NFT_CONTRACT_ADDRESS},
+        {network: "ethereum", label: "Ethereum", collection: true, chainIdLabel: "", credentialLabel: "Private key", currency: "ETH", decimals: 18, defaultContract: ""},
+        {network: "algorand", label: "Algorand", collection: false, chainIdLabel: "Genesis hash (base64)", credentialLabel: "Recovery phrase", currency: "ALGO", decimals: 6, defaultContract: ""},
     ];
+}
+export function WalletNFTAmountToUnits(network: string, amount: string): string | null {
+    const chain = WalletGetNFTNetworks().find(chain => chain.network === network);
+    if (!chain || !/^\d+(\.\d+)?$/.test(amount) || amount.length > 80 || (amount.split(".")[1]?.length || 0) > chain.decimals) return null;
+    try {
+        const units = parseUnits(amount, chain.decimals);
+        return units < (1n << 128n) ? units.toString() : null;
+    } catch { return null; }
+}
+export function WalletNFTUnitsToAmount(network: string, units: string): string {
+    const chain = WalletGetNFTNetworks().find(chain => chain.network === network);
+    if (!chain || !/^\d+$/.test(units) || units.length > 39) return "";
+    try { return formatUnits(BigInt(units), chain.decimals); } catch { return ""; }
+}
+export function WalletNFTSuggestedCost(network: string, mintCost: number, topUp: string): string | null {
+    const chain = WalletGetNFTNetworks().find(chain => chain.network === network);
+    const funding = chain?.collection ? "0" : WalletNFTAmountToUnits(network, topUp);
+    if (!chain || funding === null || !Number.isFinite(mintCost) || mintCost <= 0 || mintCost > 1000000) return null;
+    const precision = Math.min(chain.decimals, 9);
+    const amount = (Math.ceil(mintCost * (chain.collection ? 2 : 6) * 10 ** precision) / 10 ** precision).toFixed(precision);
+    const fee = WalletNFTAmountToUnits(network, amount);
+    return fee === null ? null : WalletNFTUnitsToAmount(network, (BigInt(fee) + BigInt(funding)).toString());
 }
 export function WalletValidateNFTField(network: string, kind: "address" | "codeHash" | "genesis", value: string): boolean {
     if (network !== "base" && network !== "ethereum" && network !== "algorand") return false;

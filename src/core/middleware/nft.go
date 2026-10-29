@@ -17,7 +17,7 @@ func NFTBodyLimitMiddleware() gin.HandlerFunc {
 			maximum = 16384
 		case "/settings/content/nft/registration":
 			maximum = 8192
-		case "/settings/content/nft/template":
+		case "/settings/content/nft/template", "/settings/content/nft/credentials":
 			maximum = 2048
 		case "/settings/content/nft/grants", "/settings/content/nft/retry", "/nft/welcome", "/nft/welcome/prepare":
 			maximum = 1024

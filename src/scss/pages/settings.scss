@@ -7,16 +7,17 @@
 #nftSettings {
   min-width: 0;
   overflow-wrap: anywhere;
-  h3 { font-size: 1.1rem; margin-top: 1.5rem; }
+  h3 { font-size: 1.1rem; margin: 0 0 0.75rem; }
   .accordion-collapse { padding-inline: 0; }
   .accordion-body { padding: 0.75rem 0 1rem 1.5rem; }
   .nftFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin-top: 0.75rem; }
   .nftField { display: grid; gap: 0.25rem; min-width: 0; font-size: 0.9rem; }
-  .nftInclude { margin: 0.75rem 0; }
+  .nftInclude { margin: 0; }
   .nftNested { margin-inline-start: 1.5rem; min-width: 0; }
   #nftAutoMintControls { width: auto; margin-top: 1rem; }
   #nftTemplateStatus:empty { display: none; }
-  #nftChains, #nftRegistrationChains { margin-top: 1rem; }
+  .nftSection { padding-block: 1.25rem; }
+  .nftSection + .nftSection { border-top: 1px solid global.$secondary; }
   #headingNFTRegistration { display: grid; align-items: center; margin-bottom: 0.5rem; }
   #headingNFTRegistration .accordion-button { grid-area: 1 / 1; margin-bottom: 0; padding-inline-end: 4.75rem; }
   #headingNFTRegistration .accordion-button::after { position: absolute; right: 1.25rem; }
@@ -30,6 +31,12 @@
   #nftForm { margin-bottom: 1rem; }
   #nftDailyLimitControls { margin-top: 0.75rem; }
   .nftReadiness { display: inline-block; }
+  .nftRegistrationState { margin-inline-end: 0.75rem; }
+  .nftNetwork { padding-block: 0.5rem; }
+  .nftNetwork + .nftNetwork { border-top: 1px solid global.$secondary; }
+  .nftNetworkControls { margin-top: 0.75rem; }
+  .nftKeyControls { padding-bottom: 0.5rem; margin-bottom: 1rem; border-bottom: 1px solid global.$secondary; }
+  .nftIssuer { display: block; overflow-wrap: anywhere; margin-block: 0.25rem 0.75rem; }
   .btn { width: 2.75rem; height: 2.5rem; }
   .btn.nftTextButton { width: auto; height: auto; min-height: 2.5rem; white-space: normal; }
   .nftAddressGroup { flex-wrap: nowrap; min-width: 0; }

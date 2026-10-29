@@ -25,11 +25,17 @@ type Post struct {
 }
 
 var rpcDedup = core.NewDedupeQueue()
+var nftCredentialEnvironments = map[string]string{
+	"algorand": "YOURPLACE_MINTER_ALGORAND_RECOVERY_PHRASE",
+	"base":     "YOURPLACE_MINTER_BASE_PRIVATE_KEY",
+	"ethereum": "YOURPLACE_MINTER_ETHEREUM_PRIVATE_KEY",
+}
 
 type nftChain interface {
 	Build(context.Context, db.NFTGrant, []byte) (*db.NFTTransaction, error)
 	Broadcast(context.Context, db.NFTChainConfig, *db.NFTTransaction) error
 	Credential(string) ([]byte, string, error)
+	Defaults(context.Context, *db.NFTChainConfig) error
 	EstimateMintCost(context.Context, db.NFTChainConfig) (float64, error)
 	Reconcile(context.Context, db.NFTGrant) (string, string, error)
 	Source(context.Context, db.NFTSource, string) (string, error)

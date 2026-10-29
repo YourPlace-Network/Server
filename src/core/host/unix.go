@@ -111,6 +111,13 @@ func ReleaseMutex() {
 func InstallFFMPEG() bool {
 	return true
 }
+func GetFfmpegBin() string {
+	ffmpeg, err := exec.LookPath("ffmpeg")
+	if err != nil {
+		return "ffmpeg"
+	}
+	return ffmpeg
+}
 func InstallIPFS() bool {
 	core.LogDebug("Installing IPFS binary")
 	KillProcess("YourPlaceIpfs")
@@ -189,59 +196,6 @@ func RunIPFS() bool {
 	DeleteIfExists(GetDataDir() + ".ipfs" + PathSeparator + "repo.lock")
 	go RunShellCommandNoWaitEnv(GetInstallDir()+"YourPlaceIpfs daemon --migrate", []string{ipfsPath})
 	return true
-}
-func isSecretToolAvailable() bool {
-	cmd := exec.Command("which", "secret-tool")
-	err := cmd.Run()
-	return err == nil
-}
-func AddSecret(name string, secret string) {
-	if !isSecretToolAvailable() {
-		core.LogWarn("secret-tool is not available on this system. Please install libsecret-tools package.")
-		return
-	}
-	cmd := exec.Command("secret-tool", "store", "--label="+name, "application", "YourPlace", "name", name)
-	stdin, err := cmd.StdinPipe()
-	if err != nil {
-		core.LogError("Failed to create stdin pipe for secret storage: " + err.Error())
-		return
-	}
-	if err := cmd.Start(); err != nil {
-		core.LogError("Failed to start secret-tool for storage: " + err.Error())
-		return
-	}
-	if _, err := stdin.Write([]byte(secret)); err != nil {
-		core.LogError("Failed to write secret: " + err.Error())
-		return
-	}
-	stdin.Close()
-	if err := cmd.Wait(); err != nil {
-		core.LogError("Failed to store secret: " + name)
-		return
-	}
-}
-func GetSecret(name string) string {
-	if !isSecretToolAvailable() {
-		core.LogWarn("secret-tool is not available on this system. Please install libsecret-tools package.")
-		return ""
-	}
-	cmd := exec.Command("secret-tool", "lookup", "application", "YourPlace", "name", name)
-	output, err := cmd.Output()
-	if err != nil {
-		return ""
-	}
-	return strings.TrimSpace(string(output))
-}
-func DeleteSecret(name string) {
-	if !isSecretToolAvailable() {
-		core.LogWarn("secret-tool is not available on this system. Please install libsecret-tools package.")
-		return
-	}
-	cmd := exec.Command("secret-tool", "clear", "application", "YourPlace", "name", name)
-	if err := cmd.Run(); err != nil {
-		core.LogError("Failed to delete secret: " + name + " - " + err.Error())
-		return
-	}
 }
 func IsAdmin() bool {
 	return _os.Geteuid() == 0

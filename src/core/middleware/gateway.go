@@ -39,7 +39,7 @@ func IsNFTSettingsRequest(path, method string) bool {
 		return path == "/settings/content/nft" || path == "/settings/content/nft/estimate" || path == "/settings/content/nft/grants"
 	}
 	if method == http.MethodPost {
-		return path == "/settings/content/nft" || path == "/settings/content/nft/registration" || path == "/settings/content/nft/retry" || path == "/settings/content/nft/template"
+		return path == "/settings/content/nft" || path == "/settings/content/nft/registration" || path == "/settings/content/nft/retry" || path == "/settings/content/nft/template" || path == "/settings/content/nft/credentials"
 	}
 	return false
 }

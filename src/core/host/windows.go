@@ -32,7 +32,6 @@ import (
 	"unicode/utf16"
 	"unsafe"
 
-	"github.com/danieljoos/wincred"
 	"github.com/go-ole/go-ole"
 	"github.com/go-ole/go-ole/oleutil"
 	"golang.org/x/sys/windows"
@@ -617,24 +616,6 @@ func IsOnBattery() bool {
 func GetLogDirectory() string {
 	home, _ := os.UserHomeDir()
 	return filepath.Join(home, "YourPlace")
-}
-func AddSecret(name string, secret string) {
-	cred := wincred.NewGenericCredential(name)
-	cred.CredentialBlob = []byte(secret)
-	err := cred.Write()
-	if err != nil {
-		core.LogError("Failed to store secret: " + name)
-	}
-}
-func GetSecret(name string) string {
-	cred, err := wincred.GetGenericCredential(name)
-	if err != nil {
-		return ""
-	}
-	return string(cred.CredentialBlob)
-}
-func DeleteSecret(name string) {
-	core.LogWarn("DeleteSecret() not implemented on Windows")
 }
 
 // ------ Scheduled Task Functions (Admin) ------ //

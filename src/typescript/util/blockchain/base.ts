@@ -22,7 +22,7 @@ import {
 } from "@wagmi/core";
 import {getName as ockGetName, getAvatar as ockGetAvatar, getAddress as ockGetAddress} from "@coinbase/onchainkit/identity";
 import {base as wagmiBase} from "@wagmi/core/chains";
-import {baseAccount} from "@wagmi/connectors";
+import {baseAccount, injected} from "@wagmi/connectors";
 import {IsValidBaseAddress, IsValidURL} from "../security";
 import {Sleep} from "../time";
 import {PersistentCache} from "../cache";
@@ -163,12 +163,36 @@ function createBaseWalletConfig(addressOnly = false) {
     return createConfig({
         chains: [wagmiBase],
         multiInjectedProviderDiscovery: false,
-        connectors: [baseAccount({appName: metadataYourPlace.name, appLogoUrl: metadataYourPlace.icons[0]})],
+        connectors: [
+            injected({
+                target: {
+                    id: "baseApp",
+                    name: "Base App",
+                    provider: providerWindow => getBaseInjectedProvider(providerWindow),
+                },
+            }),
+            baseAccount({appName: metadataYourPlace.name, appLogoUrl: metadataYourPlace.icons[0]}),
+        ],
         transports: {[wagmiBase.id]: wagmiHttp(mainnetBase.rpcUrl!)},
         storage: addressOnly ? null : createStorage({key: "yourplace", storage: window.localStorage}),
         ssr: true,
         dataSuffix: BASE_DATA_SUFFIX,
     });
+}
+function getBaseInjectedProvider(providerWindow: any = window): any {
+    const walletWindow = providerWindow as Window & {coinbaseWalletExtension?: any, ethereum?: any};
+    const ethereum = walletWindow?.ethereum;
+    const coinbaseProvider = ethereum?.providers?.find((provider: any) => provider?.isCoinbaseWallet);
+    if (coinbaseProvider) return coinbaseProvider;
+    if (ethereum?.isCoinbaseWallet || /BaseApp|CoinbaseWallet/i.test(navigator.userAgent)) return ethereum;
+    return walletWindow?.coinbaseWalletExtension;
+}
+function getBaseWalletConnector(config: any): any {
+    if (!config) return undefined;
+    const connection = getConnections(config)[0];
+    if (connection?.connector) return connection.connector;
+    const connectorID = getBaseInjectedProvider() ? "baseApp" : "baseAccount";
+    return config?.connectors?.find((connector: any) => connector.id === connectorID);
 }
 async function initBaseWallet() {
     if (baseInit) { return; }
@@ -219,7 +243,7 @@ function syncBaseStoredAddress(address: string): string {
     return address;
 }
 async function restoreBaseConnection(): Promise<string> {
-    const connector = wagmiConfig?.connectors?.[0];
+    const connector = getBaseWalletConnector(wagmiConfig);
     if (!connector) {
         return "";
     }
@@ -345,9 +369,10 @@ export async function baseAuthLogin(): Promise<string> {
 }
 export async function baseConnectAddress(): Promise<string> {
     baseAddressConfig ??= createBaseWalletConfig(true);
+    const connector = getBaseWalletConnector(baseAddressConfig);
     const connection = getConnections(baseAddressConfig)[0] || await wagmiConnect(baseAddressConfig, {
         chainId: wagmiBase.id,
-        connector: baseAddressConfig.connectors[0],
+        connector,
     });
     if (connection.chainId !== wagmiBase.id) throw new Error("Wallet network mismatch");
     return connection.accounts[0] || "";
@@ -371,7 +396,7 @@ export async function baseConnectWallet(): Promise<string> {
         clearBaseWalletStorage(); // https://github.com/wevm/wagmi/issues/3425
         const {accounts} = await wagmiConnect(wagmiConfig, {
             chainId: wagmiBase.id,
-            connector: wagmiConfig.connectors[0],
+            connector: getBaseWalletConnector(wagmiConfig),
         });
         address = accounts[0].toString();
         if (!address || address === "" || !IsValidBaseAddress(address)) {
@@ -421,7 +446,7 @@ export async function baseIsWalletConnected(): Promise<boolean> {
         return true;
     }
     try {
-        const accounts = await wagmiConfig?.connectors?.[0]?.getAccounts();
+        const accounts = await getBaseWalletConnector(wagmiConfig)?.getAccounts();
         const accountAddress = accounts?.[0]?.toString() || "";
         if (accountAddress !== "" && IsValidBaseAddress(accountAddress)) {
             syncBaseStoredAddress(accountAddress);
@@ -439,7 +464,7 @@ export async function baseGetWalletConnectionStatus(): Promise<{connected: boole
         return {connected: true, address};
     }
     try {
-        const accounts = await wagmiConfig?.connectors?.[0]?.getAccounts();
+        const accounts = await getBaseWalletConnector(wagmiConfig)?.getAccounts();
         address = accounts?.[0]?.toString() || "";
         if (address !== "" && IsValidBaseAddress(address)) {
             return {connected: true, address};

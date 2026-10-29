@@ -1,6 +1,6 @@
 import {HttpGetJson, HttpPostJson} from "../util/network";
-import {WalletConnectAddress, WalletGetExplorerTxLink, WalletGetNFTNetworks, WalletGetSmallestUnit, WalletValidateNFTField} from "../util/blockchain/wallet";
-import {ShowDialogModal, ShowDialogModalHTML} from "./modalDialog";
+import {WalletConnectAddress, WalletGetExplorerTxLink, WalletGetNFTNetworks, WalletNFTAmountToUnits, WalletNFTSuggestedCost, WalletNFTUnitsToAmount, WalletValidateNFTField} from "../util/blockchain/wallet";
+import {ShowDialogModal} from "./modalDialog";
 import {InitNFTTemplate} from "./nftTemplate";
 
 type AddressConnection = {input: HTMLInputElement; button: HTMLButtonElement; network: () => string; role: string; revision: number};
@@ -8,10 +8,14 @@ type ChainConfig = {
     network: string; chainId: string; sender: string; contract: string; codeHash: string;
     metadataUri: string; metadataHash: string; name: string; unit: string; maxCost: string; maxTopUp: number;
 };
-type ChainForm = {config: ChainConfig; include: HTMLInputElement; metadata: HTMLInputElement; name: HTMLInputElement; unit: HTMLInputElement; cost: HTMLInputElement; topUp: HTMLInputElement};
+type ChainForm = {
+    network: string; label: string; controls: HTMLElement; panel: HTMLElement; include: HTMLInputElement; sender: HTMLInputElement;
+    chainId?: HTMLInputElement; contract?: HTMLInputElement; codeHash?: HTMLInputElement;
+    cost: HTMLInputElement; topUp: HTMLInputElement; registered: boolean;
+    secret: HTMLInputElement; saveKey: HTMLButtonElement; keyStatus: HTMLElement; readiness: HTMLElement; keyManaged: boolean;
+};
 type MintEstimate = {expires: number; loading: boolean; usd?: number};
 type Registration = {operatorNetwork: string; operatorAddress: string; chains: ChainConfig[]};
-type RegistrationForm = {network: string; label: string; panel: HTMLDivElement; include: HTMLInputElement; sender: HTMLInputElement; chainId?: HTMLInputElement; contract?: HTMLInputElement; codeHash?: HTMLInputElement};
 
 export function InitNFTSettings() {
     const DOM = {
@@ -33,36 +37,31 @@ export function InitNFTSettings() {
         next: document.getElementById("nftNext") as HTMLButtonElement,
         refresh: document.getElementById("nftRefresh") as HTMLButtonElement,
         save: document.getElementById("nftSave") as HTMLButtonElement,
+        saveOperator: document.getElementById("nftSaveOperator") as HTMLButtonElement,
         csrf: document.getElementById("csrfToken") as HTMLInputElement,
         registrationForm: document.getElementById("nftRegistrationForm") as HTMLFormElement,
         registrationHelp: document.getElementById("nftRegistrationHelp") as HTMLButtonElement,
-        registrationChains: document.getElementById("nftRegistrationChains")!,
-        registrationSave: document.getElementById("nftRegistrationSave") as HTMLButtonElement,
         registrationSource: document.getElementById("nftRegistrationSource")!,
-        registrationStatus: document.getElementById("nftRegistrationStatus")!,
         operatorNetwork: document.getElementById("nftOperatorNetwork") as HTMLSelectElement,
         operatorAddress: document.getElementById("nftOperatorAddress") as HTMLInputElement,
+        operatorStatus: document.getElementById("nftOperatorStatus")!,
     };
     if (DOM.root?.dataset.operator !== "true") return;
     let forms: ChainForm[] = [];
     let addressConnections: AddressConnection[] = [];
     let connectionBusy = false;
+    let costEstimatesPending = 0;
     let registrationGeneration = 0;
     let registrationLocked = true;
     let registrationSaving = false;
-    let registrationForms: RegistrationForm[] = [];
+    let registration: Registration = {operatorNetwork: "", operatorAddress: "", chains: []};
     let offset = 0;
     let loading = false;
     let estimateGeneration = 0;
     let operatorDraftNetwork = "";
     const operatorDrafts = new Map<string, string>();
     const mintEstimates = new Map<string, MintEstimate>();
-    const templatePicker = InitNFTTemplate(template => {
-        for (const form of forms) {
-            form.metadata.value = template.metadataUri;
-            form.name.value = template.assetName;
-            form.unit.value = template.unit;
-        }
+    const templatePicker = InitNFTTemplate(() => {
         mintEstimates.clear();
         estimateGeneration++;
         updateDailyEstimate();
@@ -125,7 +124,7 @@ export function InitNFTSettings() {
         connectionBusy = true;
         icon.className = "spinner-border spinner-border-sm";
         button.setAttribute("aria-busy", "true");
-        DOM.registrationStatus.textContent = "";
+        DOM.status.textContent = "";
         updateAddressControls();
         try {
             const result = await WalletConnectAddress(network);
@@ -134,7 +133,7 @@ export function InitNFTSettings() {
                 input.value = result.address;
                 input.dispatchEvent(new Event("input", {bubbles: true}));
             } else if (result.status === "error") {
-                DOM.registrationStatus.textContent = result.message;
+                DOM.status.textContent = result.message;
             }
         } finally {
             icon.className = "bi bi-wallet2";
@@ -186,120 +185,143 @@ export function InitNFTSettings() {
         });
         return button;
     }
-    function registrationFields(registration: Registration, source: string) {
-        const locked = source === "environment";
-        registrationLocked = locked;
+
+    async function load() {
+        const [status, response] = await HttpGetJson("/settings/content/nft");
+        if (status !== 200 || !response) { DOM.status.textContent = "Settings unavailable"; return; }
+        registration = response.registration;
+        registrationLocked = response.registrationSource === "environment";
         registrationGeneration++;
-        addressConnections = addressConnections.filter(connection => connection.input === DOM.operatorAddress);
+        DOM.enabled.checked = response.config.enabled;
+        DOM.limitEnabled.checked = response.config.dailyLimit > 0;
+        DOM.limit.value = String(response.config.dailyLimit || 100);
         DOM.operatorNetwork.replaceChildren();
-        DOM.registrationChains.replaceChildren();
-        registrationForms = [];
         operatorDrafts.clear();
         operatorDraftNetwork = registration.operatorNetwork;
         operatorDrafts.set(operatorDraftNetwork, registration.operatorAddress);
         DOM.operatorAddress.value = registration.operatorAddress;
-        DOM.operatorAddress.disabled = DOM.operatorNetwork.disabled = DOM.registrationSave.disabled = locked;
-        DOM.registrationSource.textContent = locked ? "Gateway environment override" : source === "server_owner" ? "Server owner" : "";
-        DOM.registrationSource.hidden = !DOM.registrationSource.textContent;
+        DOM.operatorStatus.textContent = "";
+        DOM.registrationSource.textContent = registrationLocked ? "Gateway environment override" : "";
+        DOM.registrationSource.hidden = !registrationLocked;
+        templatePicker.update(response.config.template, registration);
+        DOM.chains.replaceChildren();
+        forms = [];
+        addressConnections = addressConnections.filter(connection => connection.input === DOM.operatorAddress);
         for (const chain of WalletGetNFTNetworks()) {
             const option = document.createElement("option");
-            const label = document.createElement("label");
-            const include = document.createElement("input");
-            const body = document.createElement("div");
+            const registered = registration.chains?.find(item => item.network === chain.network);
+            const saved = response.config.chains?.find((item: ChainConfig) => item.network === chain.network);
+            const credentials = response.credentialAddresses?.[chain.network] || "";
+            const section = document.createElement("div");
+            const controls = document.createElement("div");
             const toggle = document.createElement("div");
-            const grid = document.createElement("div");
-            const config = registration.chains?.find(item => item.network === chain.network);
+            const include = document.createElement("input");
+            const label = document.createElement("label");
+            const readiness = document.createElement("span");
+            const configuration = document.createElement("span");
+            const address = document.createElement("span");
+            const details = document.createElement("div");
             option.value = chain.network;
             option.textContent = chain.label;
             DOM.operatorNetwork.append(option);
-            body.id = "nftRegisteredPanel-" + chain.network;
-            body.setAttribute("role", "group");
-            body.setAttribute("aria-label", chain.label + " issuing wallet");
-            body.hidden = true;
-            include.type = "checkbox";
-            include.id = "nftRegistered-" + chain.network;
-            include.setAttribute("role", "switch");
-            include.className = "form-check-input";
-            include.checked = !!config;
-            include.disabled = locked;
-            label.className = "form-check-label";
-            label.htmlFor = include.id;
-            label.textContent = "Enabled";
+            section.className = "nftNetwork";
+            controls.className = "nftNetworkControls nftNested";
             toggle.className = "form-check form-switch nftInclude";
-            toggle.append(include, label, helpButton(chain.label + " enabled", "Register an issuing wallet for " + chain.label + ". Saving registration pauses Auto-Minting and clears signing credentials; provision them again before re-enabling issuance. This switch alone does not start minting."));
-            grid.className = "nftFields";
-            const sender = field(grid, "Issuing wallet address", config?.sender || "", false, false, {id: "nftSender-" + chain.network, text: "Public address of the " + chain.label + " wallet that mints and sends welcome NFTs. Fund it for fees and required balances. Its signing key must match this address and be provisioned separately through GitHub Secrets and deployment; never enter a private key or recovery phrase here."});
-            const chainId = chain.chainIdLabel ? field(grid, chain.chainIdLabel, config?.chainId || "", false, false, {id: "nftGenesis-" + chain.network, text: "The base64 genesis hash identifying the Algorand network. Copy it from your configured node's suggested transaction parameters, not the genesis ID. It must match the network used by the issuing wallet and recipients."}) : undefined;
-            const contract = chain.collection ? field(grid, "Collection contract", config?.contract || "", false, false, {id: "nftContract-" + chain.network, text: "Address of the deployed YourPlace NFT collection on " + chain.label + " mainnet, not a wallet address or token ID. Its implementation must be reviewed for compatibility and have no issuer seizure, freeze, forced-burn, or upgrade powers."}) : undefined;
-            const codeHash = chain.collection ? field(grid, "Reviewed runtime code hash", config?.codeHash || "", false, false, {id: "nftCodeHash-" + chain.network, text: "Keccak-256 hash of the collection's reviewed deployed runtime bytecode: 0x followed by 64 hexadecimal characters. Obtain the code from your configured node and hash it after security review. This is not a transaction hash; matching it does not replace reviewing the contract."}) : undefined;
-            addressInput(sender, () => chain.network, "issuing wallet");
-            const update = () => {
-                registrationGeneration++;
-                grid.querySelectorAll<HTMLInputElement>("input").forEach(input => { input.disabled = locked || !include.checked; input.required = include.checked; });
-                validateRegistration();
-                updateAddressControls();
-            };
-            include.addEventListener("change", update);
-            body.append(toggle, grid);
-            DOM.registrationChains.append(body);
-            registrationForms.push({network: chain.network, label: chain.label, panel: body, include, sender, chainId, contract, codeHash});
-            grid.addEventListener("input", () => validateRegistration());
-            update();
-        }
-        DOM.operatorNetwork.value = registration.operatorNetwork;
-        updateRegistrationNetwork();
-    }
-    async function load() {
-        const [status, response] = await HttpGetJson("/settings/content/nft");
-        if (status !== 200 || !response) { DOM.status.textContent = "Settings unavailable"; return; }
-        DOM.enabled.checked = response.config.enabled;
-        DOM.limitEnabled.checked = response.config.dailyLimit > 0;
-        DOM.limit.value = String(response.config.dailyLimit || 100);
-        registrationFields(response.registration, response.registrationSource);
-        templatePicker.update(response.config.template, response.registration);
-        DOM.chains.replaceChildren();
-        forms = [];
-        for (const registered of response.registration.chains || []) {
-            const saved = response.config.chains?.find((item: ChainConfig) => item.network === registered.network);
-            const config: ChainConfig = {...registered, ...saved, sender: registered.sender, chainId: registered.chainId, contract: registered.contract, codeHash: registered.codeHash};
-            const grid = document.createElement("div");
-            const label = document.createElement("label");
-            const include = document.createElement("input");
-            const chain = WalletGetNFTNetworks().find(chain => chain.network === config.network);
-            const body = accordion(DOM.chains, "nftChainPanel-" + config.network, chain?.label || config.network);
-            const toggle = document.createElement("div");
-            const readiness = document.createElement("span");
-            grid.className = "nftFields";
+            include.id = "nftChain-" + chain.network;
             include.type = "checkbox";
-            include.id = "nftChain-" + config.network;
-            include.setAttribute("role", "switch");
             include.className = "form-check-input";
+            include.setAttribute("role", "switch");
             include.checked = !!saved;
             label.className = "form-check-label";
             label.htmlFor = include.id;
-            label.textContent = "Enabled";
-            toggle.className = "form-check form-switch nftInclude";
-            toggle.append(include, label);
-            readiness.textContent = response.ready[config.network] ? "Credentials ready" : "Credentials required";
+            label.textContent = chain.label;
             readiness.className = "nftReadiness";
-            readiness.dataset.network = config.network;
-            body.append(toggle, readiness, grid);
-            field(grid, "Registered sender", config.sender, true);
-            if (chain?.chainIdLabel) field(grid, chain.chainIdLabel, config.chainId, true);
-            if (config.contract) { field(grid, "Collection", config.contract, true); field(grid, "Reviewed code hash", config.codeHash, true); }
-            const metadata = field(grid, "Metadata URI", response.config.template?.metadataUri || config.metadataUri || "", true);
-            const name = field(grid, "Asset name", response.config.template?.assetName || config.name || "", true);
-            const unit = field(grid, "Unit name", response.config.template?.unit || config.unit || "", true);
-            const cost = field(grid, "Maximum transaction cost (" + WalletGetSmallestUnit(config.network) + ")", config.maxCost || "");
-            cost.inputMode = "numeric";
-            const topUp = field(grid, "Maximum recipient funding (" + WalletGetSmallestUnit(config.network) + ")", String(config.maxTopUp || 0), false, true);
-            if (config.contract) { name.parentElement!.hidden = true; unit.parentElement!.hidden = true; topUp.parentElement!.hidden = true; }
-            forms.push({config, include, metadata, name, unit, cost, topUp});
-            include.addEventListener("change", updateDailyEstimate);
+            readiness.dataset.network = chain.network;
+            readiness.textContent = response.ready?.[chain.network] ? "Credentials ready" : "Credentials required";
+            configuration.textContent = registered ? "Registered" : "Registration required";
+            configuration.className = "nftRegistrationState";
+            address.className = "nftIssuer";
+            address.textContent = registered?.sender || credentials || "Issuing address unavailable";
+            details.className = "accordion nftNested";
+            details.id = "nftNetworkDetails-" + chain.network;
+            toggle.append(include, label);
+            controls.append(configuration, readiness, address, details);
+            section.append(toggle, controls);
+            DOM.chains.append(section);
+            const body = accordion(details, "nftChainPanel-" + chain.network, "Advanced");
+            const panel = body.parentElement!;
+            const grid = document.createElement("div");
+            const keyControls = document.createElement("div");
+            const keyToolbar = document.createElement("div");
+            const saveKey = document.createElement("button");
+            const keyStatus = document.createElement("span");
+            const keyIcon = document.createElement("i");
+            const keySource = response.credentialSources?.[chain.network];
+            const keyManaged = keySource === "environment" || keySource === "deployment";
+            const secret = field(keyControls, chain.credentialLabel, "", false, false, {id: "nftSecret-" + chain.network, text: "The issuing wallet's signing credential. Saved in this server's OS secret storage and restored after restart. Must match any registered issuing address. Environment and deployment credentials take priority."});
+            secret.type = "password";
+            secret.autocomplete = "new-password";
+            secret.spellcheck = false;
+            secret.maxLength = 1024;
+            secret.autocapitalize = "none";
+            secret.placeholder = keySource === "os" ? "Enter a replacement" : chain.credentialLabel;
+            keyControls.className = "nftKeyControls";
+            keyControls.hidden = keyManaged;
+            keyToolbar.className = "nftToolbar";
+            saveKey.type = "button";
+            saveKey.className = "btn btn-primary nftTextButton";
+            keyIcon.className = "bi bi-floppy";
+            keyIcon.setAttribute("aria-hidden", "true");
+            saveKey.append(keyIcon, " Save key");
+            keyStatus.setAttribute("role", "status");
+            keyStatus.setAttribute("aria-live", "polite");
+            keyToolbar.append(saveKey, keyStatus);
+            keyControls.append(keyToolbar);
+            body.append(keyControls);
+            if (keyManaged) {
+                const managed = document.createElement("p");
+                managed.textContent = keySource === "environment" ? "Key managed by environment" : "Key managed by deployment";
+                body.append(managed);
+            }
+            grid.className = "nftFields";
+            body.append(grid);
+            const sender = field(grid, "Issuing wallet address", registered?.sender || credentials, false, false, {id: "nftSender-" + chain.network, text: "Derived from the provisioned key. An explicit override must match the key installed for this network. Saving confirms this address; wallet connection only fills the field."});
+            sender.placeholder = "Derived from credentials";
+            addressInput(sender, () => chain.network, "issuing wallet");
+            const chainId = chain.chainIdLabel ? field(grid, chain.chainIdLabel, registered?.chainId || "", false, false, {id: "nftGenesis-" + chain.network, text: "Read from the configured node on first save, then pinned. An explicit override must match the node."}) : undefined;
+            if (chainId) chainId.placeholder = "Automatic";
+            const contract = chain.collection ? field(grid, "Collection contract", registered?.contract || chain.defaultContract, false, false, {id: "nftContract-" + chain.network, text: "Destination collection, not the source NFT. The deployed implementation must match the approved runtime code hash."}) : undefined;
+            const codeHash = chain.collection ? field(grid, "Approved runtime code hash", registered?.codeHash || "", false, false, {id: "nftCodeHash-" + chain.network, text: "Keccak-256 hash of the reviewed deployed implementation. Existing approval is reused for this contract. A hash fetched from an unreviewed contract is not an approval."}) : undefined;
+            const cost = field(grid, "Maximum transaction cost (" + chain.currency + ")", WalletNFTUnitsToAmount(chain.network, saved?.maxCost || ""), false, false, {id: "nftCost-" + chain.network, text: "Per-transaction ceiling in " + chain.currency + ". The estimate button adds a fee margin and, where applicable, the recipient funding limit and acceptance-group fees. Review before saving; actual costs vary."});
+            const topUp = field(grid, "Maximum recipient funding (" + chain.currency + ")", WalletNFTUnitsToAmount(chain.network, String(saved?.maxTopUp ?? 200000)), false, false, {id: "nftTopUp-" + chain.network, text: "Maximum balance top-up for recipient acceptance, in " + chain.currency + ". Zero disables funding."});
+            const suggest = document.createElement("button");
+            const icon = document.createElement("i");
+            cost.inputMode = topUp.inputMode = "decimal";
+            topUp.parentElement!.hidden = chain.collection;
+            suggest.type = "button";
+            suggest.className = "btn btn-secondary";
+            suggest.title = suggest.ariaLabel = "Suggest transaction cost limit";
+            icon.className = "bi bi-calculator";
+            icon.setAttribute("aria-hidden", "true");
+            suggest.append(icon);
+            body.append(suggest);
+            const form = {network: chain.network, label: chain.label, controls, panel, include, sender, chainId, contract, codeHash, cost, topUp, registered: !!registered, secret, saveKey, keyStatus, readiness, keyManaged};
+            forms.push(form);
+            saveKey.addEventListener("click", () => saveCredential(form));
+            secret.addEventListener("input", () => { secret.setCustomValidity(""); keyStatus.textContent = ""; });
+            secret.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); void saveCredential(form); } });
+            suggest.addEventListener("click", async () => {
+                suggest.disabled = true;
+                try { await suggestCost(form); } finally { suggest.disabled = false; }
+            });
+            sender.addEventListener("input", () => { address.textContent = sender.value || "Issuing address unavailable"; });
+            grid.addEventListener("input", () => validateRegistration());
+            include.addEventListener("change", () => { registrationGeneration++; updateControls(); });
         }
+        DOM.operatorNetwork.value = registration.operatorNetwork;
         mintEstimates.clear();
         estimateGeneration++;
-        DOM.enabled.disabled = DOM.save.disabled = DOM.refresh.disabled = false;
+        DOM.enabled.disabled = DOM.refresh.disabled = false;
         DOM.status.textContent = response.config.enabled ? "Auto-Minting enabled" : "Auto-Minting paused";
         updateControls();
         if (DOM.queuePanel.classList.contains("show")) await queue();
@@ -367,9 +389,162 @@ export function InitNFTSettings() {
             DOM.queue.setAttribute("aria-busy", "false");
         }
     }
+
+    async function save() {
+        if (connectionBusy || registrationSaving || costEstimatesPending > 0) return;
+        if (!DOM.enabled.checked) {
+            registrationSaving = true;
+            updateControls();
+            try {
+                const [status, response] = await HttpGetJson("/settings/content/nft");
+                if (status !== 200 || !response) { DOM.status.textContent = "Unable to pause minting"; return; }
+                const [saved, result] = await HttpPostJson("/settings/content/nft", {...response.config, enabled: false}, DOM.csrf.value);
+                if (saved !== 200) { DOM.status.textContent = result?.status?.replaceAll("_", " ") || "Unable to pause minting"; return; }
+                await load();
+            } finally { registrationSaving = false; updateControls(); }
+            return;
+        }
+        validateRegistration(true);
+        const enabled = DOM.enabled.checked;
+        const selected = forms.filter(form => form.include.checked);
+        if (enabled && !selected.length) { DOM.status.textContent = "Select a network."; return; }
+        if (!DOM.operatorAddress.checkValidity()) {
+            window.bootstrap.Collapse.getOrCreateInstance(document.getElementById("collapseNFTRegistration")!, {toggle: false}).show();
+            DOM.status.textContent = "Enter a valid operator wallet.";
+            return;
+        }
+        for (const form of selected) {
+            const invalid = [form.sender, form.chainId, form.contract, form.codeHash].find(input => input && !input.checkValidity());
+            if (invalid) {
+                window.bootstrap.Collapse.getOrCreateInstance(form.panel, {toggle: false}).show();
+                DOM.status.textContent = "Complete " + form.label + " Advanced settings: " + invalid.validationMessage;
+                return;
+            }
+        }
+        if (DOM.limitEnabled.checked && !DOM.limit.reportValidity()) return;
+        registrationSaving = true;
+        updateControls();
+        DOM.status.textContent = "Saving...";
+        try {
+            const chains = new Map((registration.chains || []).map(chain => [chain.network, chain]));
+            for (const form of selected) chains.set(form.network, {
+                ...chains.get(form.network), network: form.network, sender: form.sender.value.trim(), chainId: form.chainId?.value.trim() || "",
+                contract: form.contract?.value.trim() || "", codeHash: form.codeHash?.value.trim() || "",
+            } as ChainConfig);
+            if (!registrationLocked) {
+                const [status, response] = await HttpPostJson("/settings/content/nft/registration", {
+                    operatorNetwork: DOM.operatorNetwork.value, operatorAddress: DOM.operatorAddress.value.trim(), chains: [...chains.values()],
+                }, DOM.csrf.value);
+                if (status !== 200) { DOM.status.textContent = response?.status?.replaceAll("_", " ") || "Unable to save wallets"; return; }
+                if (response.operatorChanged) { window.location.reload(); return; }
+            }
+            const [status, response] = await HttpGetJson("/settings/content/nft");
+            if (status !== 200 || !response) { DOM.status.textContent = "Unable to verify saved wallets"; return; }
+            registration = response.registration;
+            let review = false;
+            for (const form of selected) {
+                form.registered = true;
+                if (!form.cost.value.trim()) {
+                    await suggestCost(form);
+                    review = true;
+                }
+            }
+            if (review) { DOM.status.textContent = "Wallets saved. Review transaction cost limits under Advanced, then Save."; return; }
+            const active = [];
+            for (const form of selected) {
+                const maxCost = WalletNFTAmountToUnits(form.network, form.cost.value.trim());
+                const maxTopUp = form.contract ? "0" : WalletNFTAmountToUnits(form.network, form.topUp.value.trim());
+                if (maxCost === null || BigInt(maxCost) === 0n || maxTopUp === null || BigInt(maxTopUp) > 10000000n) {
+                    window.bootstrap.Collapse.getOrCreateInstance(form.panel, {toggle: false}).show();
+                    DOM.status.textContent = "Enter valid " + form.label + " cost limits.";
+                    return;
+                }
+                active.push({...registration.chains.find(chain => chain.network === form.network), maxCost, maxTopUp: Number(maxTopUp)});
+            }
+            const [saved, result] = await HttpPostJson("/settings/content/nft", {enabled, dailyLimit: DOM.limitEnabled.checked ? Number(DOM.limit.value) : 0, chains: active}, DOM.csrf.value);
+            if (saved !== 200) { DOM.status.textContent = result?.status?.replaceAll("_", " ") || "Unable to save settings"; return; }
+            await load();
+            DOM.status.textContent = "Saved";
+        } finally { registrationSaving = false; updateControls(); }
+    }
+    async function saveCredential(form: ChainForm) {
+        if (form.keyManaged || connectionBusy || registrationSaving || costEstimatesPending > 0 || !form.include.checked || !DOM.enabled.checked) return;
+        const payload = {network: form.network, secret: form.secret.value.trim()};
+        if (!payload.secret || payload.secret.length > 1024) {
+            form.secret.setCustomValidity("Enter the issuing wallet's signing credential.");
+            form.secret.reportValidity();
+            return;
+        }
+        form.secret.value = "";
+        registrationSaving = true;
+        updateControls();
+        form.keyStatus.textContent = "Saving...";
+        try {
+            const [status, response] = await HttpPostJson("/settings/content/nft/credentials", payload, DOM.csrf.value);
+            if (status !== 200 || !response || !WalletValidateNFTField(form.network, "address", response.sender)) {
+                form.keyStatus.textContent = response?.status?.replaceAll("_", " ") || "Unable to save key";
+                return;
+            }
+            form.sender.value = response.sender;
+            form.sender.dispatchEvent(new Event("input", {bubbles: true}));
+            form.readiness.textContent = "Credentials ready";
+            form.secret.placeholder = "Enter a replacement";
+            form.keyStatus.textContent = "Saved in OS secret storage";
+        } finally { payload.secret = ""; registrationSaving = false; updateControls(); }
+    }
+    async function saveOperator() {
+        if (registrationLocked || connectionBusy || registrationSaving || costEstimatesPending > 0) return;
+        validateField(DOM.operatorAddress, DOM.operatorNetwork.value, "address", true);
+        if (!DOM.registrationForm.reportValidity()) return;
+        const updated = {...registration, operatorNetwork: DOM.operatorNetwork.value, operatorAddress: DOM.operatorAddress.value.trim()};
+        registrationSaving = true;
+        registrationGeneration++;
+        updateControls();
+        DOM.operatorStatus.textContent = "Saving...";
+        try {
+            const [status, response] = await HttpPostJson("/settings/content/nft/registration", updated, DOM.csrf.value);
+            if (status !== 200 || !response) {
+                DOM.operatorStatus.textContent = response?.status?.replaceAll("_", " ") || "Unable to save operator";
+                return;
+            }
+            if (response.operatorChanged) { window.location.reload(); return; }
+            registration = updated;
+            DOM.operatorAddress.value = updated.operatorAddress;
+            operatorDrafts.set(updated.operatorNetwork, updated.operatorAddress);
+            DOM.operatorStatus.textContent = "Operator saved";
+        } finally { registrationSaving = false; updateControls(); }
+    }
+    async function suggestCost(form: ChainForm) {
+        const generation = registrationGeneration;
+        const value = form.cost.value;
+        const fields = () => JSON.stringify([form.sender.value, form.chainId?.value, form.contract?.value, form.codeHash?.value, form.topUp.value]);
+        const snapshot = fields();
+        costEstimatesPending++;
+        updateAddressControls();
+        try {
+            const [status, response] = await HttpGetJson("/settings/content/nft/estimate?network=" + encodeURIComponent(form.network));
+            if (generation !== registrationGeneration || value !== form.cost.value || snapshot !== fields() || !form.cost.isConnected) return;
+            const chain = WalletGetNFTNetworks().find(chain => chain.network === form.network)!;
+            const estimate = response?.mintNative;
+            if (status !== 200 || typeof estimate !== "number" || !Number.isFinite(estimate) || estimate <= 0 || estimate > 1000000) {
+                DOM.status.textContent = "Estimate unavailable. Save the wallet and choose an NFT, or enter a cost limit.";
+                return;
+            }
+            const suggested = WalletNFTSuggestedCost(form.network, estimate, form.topUp.value.trim());
+            if (suggested === null) { DOM.status.textContent = "Enter valid recipient funding before estimating."; return; }
+            form.cost.value = suggested;
+            window.bootstrap.Collapse.getOrCreateInstance(form.panel, {toggle: false}).show();
+            DOM.status.textContent = "Review the suggested " + chain.currency + " limit before saving.";
+        } finally { costEstimatesPending--; updateAddressControls(); }
+    }
     function updateAddressControls() {
-        const busy = connectionBusy || registrationSaving;
-        DOM.operatorNetwork.disabled = DOM.registrationSave.disabled = registrationLocked || busy;
+        const busy = connectionBusy || registrationSaving || costEstimatesPending > 0;
+        DOM.operatorNetwork.disabled = DOM.operatorAddress.disabled = registrationLocked || busy;
+        DOM.saveOperator.disabled = registrationLocked || busy;
+        DOM.save.disabled = busy;
+        for (const form of forms) {
+            form.secret.disabled = form.saveKey.disabled = form.keyManaged || busy || !form.include.checked || !DOM.enabled.checked;
+        }
         for (const connection of addressConnections) {
             const label = WalletGetNFTNetworks().find(chain => chain.network === connection.network())?.label || "wallet";
             const title = "Connect " + label + " " + connection.role;
@@ -381,11 +556,20 @@ export function InitNFTSettings() {
     function updateControls() {
         DOM.autoMintControls.hidden = !DOM.enabled.checked;
         DOM.enabled.setAttribute("aria-expanded", String(DOM.enabled.checked));
+        DOM.enabled.disabled = registrationSaving;
         DOM.dailyLimitControls.hidden = !DOM.limitEnabled.checked;
         DOM.limitEnabled.setAttribute("aria-expanded", String(DOM.limitEnabled.checked));
-        DOM.limitEnabled.disabled = false;
-        DOM.limit.disabled = !DOM.enabled.checked || !DOM.limitEnabled.checked;
-        DOM.chains.querySelectorAll<HTMLInputElement>("input").forEach(input => { input.disabled = !DOM.enabled.checked; });
+        DOM.limitEnabled.disabled = registrationSaving;
+        DOM.limit.disabled = !DOM.limitEnabled.checked || registrationSaving;
+        for (const form of forms) {
+            form.controls.hidden = !form.include.checked;
+            if (!form.include.checked || !DOM.enabled.checked) form.secret.value = "";
+            form.include.disabled = registrationSaving || (registrationLocked && !form.registered);
+            for (const input of [form.sender, form.chainId, form.contract, form.codeHash]) if (input) input.disabled = registrationLocked || registrationSaving || !form.include.checked;
+            form.cost.disabled = form.topUp.disabled = registrationSaving || !form.include.checked;
+        }
+        updateAddressControls();
+        validateRegistration();
         updateDailyEstimate();
     }
     function updateDailyEstimate() {
@@ -397,14 +581,14 @@ export function InitNFTSettings() {
         DOM.limitLabel.textContent = "Mints Per Day (USD estimate unavailable)";
         if (!DOM.enabled.checked || !DOM.limitEnabled.checked || !DOM.dailyLimitControls.getClientRects().length || !DOM.limit.validity.valid || !Number.isSafeInteger(count) || count < 1 || !active.length) return;
         for (const form of active) {
-            const network = form.config.network;
+            const network = form.network;
             const estimate = mintEstimates.get(network);
             if (!estimate || estimate.expires <= Date.now()) {
                 mintEstimates.set(network, {loading: true, expires: Infinity});
                 void mintEstimate(network, estimateGeneration);
             }
         }
-        const estimates = active.map(form => mintEstimates.get(form.config.network)!);
+        const estimates = active.map(form => mintEstimates.get(form.network)!);
         if (estimates.some(estimate => estimate.loading)) {
             DOM.limitLabel.textContent = "Mints Per Day (estimating USD...)";
             return;
@@ -415,12 +599,13 @@ export function InitNFTSettings() {
         const dollars = daily < 0.01 ? "<$0.01" : new Intl.NumberFormat("en-US", {style: "currency", currency: "USD"}).format(daily);
         DOM.limitLabel.textContent = "Mints Per Day (~" + dollars + " USD)";
     }
+
     function updateRegistrationNetwork() {
         registrationGeneration++;
+        DOM.operatorStatus.textContent = "";
         operatorDrafts.set(operatorDraftNetwork, DOM.operatorAddress.value);
         operatorDraftNetwork = DOM.operatorNetwork.value;
         DOM.operatorAddress.value = operatorDrafts.get(operatorDraftNetwork) || "";
-        for (const form of registrationForms) form.panel.hidden = form.network !== DOM.operatorNetwork.value;
         validateRegistration();
         updateAddressControls();
     }
@@ -435,22 +620,26 @@ export function InitNFTSettings() {
         input.setAttribute("aria-invalid", String(invalid));
         input.title = value.length > 0 && valid ? "Valid format. Network and contract checks are performed when saving." : invalid ? message : "";
     }
+
     function validateRegistration(submitted = false) {
         validateField(DOM.operatorAddress, DOM.operatorNetwork.value, "address", submitted);
-        for (const form of registrationForms) {
+        for (const form of forms) {
             validateField(form.sender, form.network, "address", submitted);
             if (form.contract) validateField(form.contract, form.network, "address", submitted);
             if (form.codeHash) validateField(form.codeHash, form.network, "codeHash", submitted);
-            if (form.chainId) validateField(form.chainId, form.network, "genesis", submitted);
+            if (form.chainId) {
+                if (form.chainId.value.trim()) validateField(form.chainId, form.network, "genesis", submitted);
+                else { form.chainId.setCustomValidity(""); form.chainId.classList.remove("is-valid", "is-invalid"); form.chainId.setAttribute("aria-invalid", "false"); }
+            }
         }
     }
-    DOM.operatorNetwork.previousElementSibling!.append(helpButton("Operator network", "Network used to sign in as the NFT operator. This also selects the issuing-wallet settings shown below; other networks keep their values. Saving changes the operator's login network. Base and Ethereum are separate login identities."));
-    DOM.operatorAddress.previousElementSibling!.append(helpButton("Operator wallet address", "One operator network/address pair is saved for this server. Each network keeps a separate draft while this form is open. Saving selects the displayed pair; sign in with it after changing the operator. Base and Ethereum may use the same address, but Algorand requires its own address. Never enter a private key or recovery phrase."));
+    DOM.operatorNetwork.previousElementSibling!.append(helpButton("Operator network", "Defaults to the server owner's login network. Changing it changes who can manage NFT settings."));
+    DOM.operatorAddress.previousElementSibling!.append(helpButton("Operator wallet address", "Defaults to the server owner. This public address controls settings, not transaction signing. Changing it requires login with the new operator."));
     addressInput(DOM.operatorAddress, () => DOM.operatorNetwork.value, "operator wallet");
     updateAddressControls();
     DOM.enabled.addEventListener("change", updateControls);
     DOM.operatorNetwork.addEventListener("change", updateRegistrationNetwork);
-    DOM.operatorAddress.addEventListener("input", () => validateRegistration());
+    DOM.operatorAddress.addEventListener("input", () => { DOM.operatorStatus.textContent = ""; validateRegistration(); });
     DOM.limitEnabled.addEventListener("change", updateControls);
     DOM.limit.addEventListener("input", updateDailyEstimate);
     DOM.root.addEventListener("shown.bs.collapse", updateDailyEstimate);
@@ -459,65 +648,11 @@ export function InitNFTSettings() {
     DOM.queuePanel.addEventListener("shown.bs.collapse", event => { if (event.target === DOM.queuePanel) void queue(); });
     DOM.previous.addEventListener("click", () => { if (!loading) { offset = Math.max(0, offset - 25); void queue(); } });
     DOM.next.addEventListener("click", () => { if (!loading) { offset += 25; void queue(); } });
-    DOM.registrationHelp.addEventListener("click", () => {
-        window.bootstrap.Tooltip.getInstance(DOM.registrationHelp)?.hide();
-        document.getElementById("modalDialog")!.addEventListener("hidden.bs.modal", () => DOM.registrationHelp.focus(), {once: true});
-        ShowDialogModalHTML(
-            "<div class='modalBodyLeft'><b>Operator and Issuing Wallets</b>" +
-            "<p>The operator manages welcome NFT settings and selects the source NFT. Issuing wallets mint and send new copies, paying the fees.</p>" +
-            "<ul><li><b>Operator:</b> wallet network and public address.</li>" +
-            "<li><b>Each enabled chain:</b> a funded issuing wallet's public address.</li>" +
-            "<li><b>Base / Ethereum:</b> collection contract address and the runtime code hash of its security-reviewed implementation.</li>" +
-            "<li><b>Algorand:</b> network genesis hash (base64).</li></ul>" +
-            "<p>Provision signing keys separately through GitHub Secrets and deployment, never in these fields.</p></div>"
-        );
-    });
+    DOM.registrationHelp.addEventListener("click", () => ShowDialogModal("The server owner is the default operator. Change the network and address only to transfer control of NFT settings. Install signing keys through deployment, or save them in OS secret storage under each network's Advanced settings."));
+    window.addEventListener("pagehide", () => { for (const form of forms) form.secret.value = ""; });
+    DOM.form.noValidate = true;
+    DOM.form.addEventListener("submit", event => { event.preventDefault(); void save(); });
     DOM.registrationForm.noValidate = true;
-    DOM.registrationForm.addEventListener("submit", async event => {
-        event.preventDefault();
-        if (connectionBusy || registrationLocked || registrationSaving) return;
-        validateRegistration(true);
-        if (!DOM.operatorNetwork.reportValidity() || !DOM.operatorAddress.reportValidity()) return;
-        for (const form of registrationForms) {
-            for (const input of [form.sender, form.chainId, form.contract, form.codeHash]) {
-                if (!input || input.checkValidity()) continue;
-                if (form.panel.hidden) {
-                    DOM.registrationStatus.textContent = "Complete the " + form.label + " issuing-wallet fields before saving. Select that network to edit them.";
-                } else {
-                    input.reportValidity();
-                }
-                return;
-            }
-        }
-        const registration = {
-            operatorNetwork: DOM.operatorNetwork.value,
-            operatorAddress: DOM.operatorAddress.value.trim(),
-            chains: registrationForms.filter(form => form.include.checked).map(form => ({network: form.network, sender: form.sender.value.trim(), chainId: form.chainId?.value.trim(), contract: form.contract?.value.trim() || "", codeHash: form.codeHash?.value.trim() || ""})),
-        };
-        registrationSaving = true;
-        updateAddressControls();
-        DOM.registrationStatus.textContent = "Saving...";
-        try {
-            const [status, response] = await HttpPostJson("/settings/content/nft/registration", registration, DOM.csrf.value);
-            if (status !== 200) {
-                DOM.registrationStatus.textContent = response?.status?.replaceAll("_", " ") || "Unable to save operator and wallets";
-                return;
-            }
-            if (response.operatorChanged) { window.location.reload(); return; }
-            await load();
-            DOM.registrationStatus.textContent = "Saved. Auto-Minting paused; signing credentials require provisioning.";
-            DOM.status.textContent = "Operator and wallets saved. Auto-Minting paused.";
-        } finally { registrationSaving = false; updateAddressControls(); }
-    });
-    DOM.form.addEventListener("submit", async event => {
-        event.preventDefault();
-        const chains = forms.filter(form => form.include.checked).map(form => ({...form.config, metadataUri: form.metadata.value.trim(), name: form.name.value, unit: form.unit.value, maxCost: form.cost.value.trim(), maxTopUp: Number(form.topUp.value)}));
-        DOM.save.disabled = true;
-        DOM.status.textContent = "Saving...";
-        const [status, response] = await HttpPostJson("/settings/content/nft", {enabled: DOM.enabled.checked, dailyLimit: DOM.limitEnabled.checked ? Number(DOM.limit.value) : 0, chains}, DOM.csrf.value);
-        DOM.save.disabled = false;
-        DOM.status.textContent = status === 200 ? "Saved" : (response?.status || "Unable to save settings");
-        if (status === 200) await load();
-    });
+    DOM.registrationForm.addEventListener("submit", event => { event.preventDefault(); void saveOperator(); });
     void load();
 }

@@ -145,6 +145,12 @@ func (chain *evmNFT) Credential(secret string) ([]byte, string, error) {
 	defer key.D.SetInt64(0)
 	return crypto.FromECDSA(key), crypto.PubkeyToAddress(key.PublicKey).Hex(), nil
 }
+func (chain *evmNFT) Defaults(_ context.Context, config *db.NFTChainConfig) error {
+	if config.ChainID == "" {
+		config.ChainID = nftMainnetChainID(config.Network)
+	}
+	return nil
+}
 func (chain *evmNFT) EstimateMintCost(ctx context.Context, config db.NFTChainConfig) (float64, error) {
 	if err := chain.Validate(ctx, config); err != nil {
 		return 0, err

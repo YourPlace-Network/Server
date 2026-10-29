@@ -3,6 +3,7 @@ package blockchain
 import (
 	"YourPlace/src/core"
 	"YourPlace/src/core/db"
+	"YourPlace/src/core/host"
 	"YourPlace/src/core/network"
 	"context"
 	"crypto/sha256"
@@ -33,6 +34,8 @@ type Minter struct {
 	mu         sync.Mutex
 	keysMu     sync.RWMutex
 	keys       map[string][]byte
+	keySenders map[string]string
+	keySources map[string]string
 }
 type NFTRegistration = db.NFTRegistration
 type NFTAcceptanceResponse struct {
@@ -42,7 +45,7 @@ type NFTAcceptanceResponse struct {
 
 func NewMinter(database *db.Database, blockchain *Blockchain, ipfs *network.IPFS, gateway bool) *Minter {
 	owner := NFTRegistration{OperatorAddress: database.AuthGetServerOwnerAddress(), OperatorNetwork: database.AuthGetServerOwnerNetwork()}
-	return &Minter{database: database, blockchain: blockchain, ipfs: ipfs, gateway: gateway, owner: owner, keys: map[string][]byte{}}
+	return &Minter{database: database, blockchain: blockchain, ipfs: ipfs, gateway: gateway, owner: owner, keys: map[string][]byte{}, keySenders: map[string]string{}, keySources: map[string]string{}}
 }
 func MinterRecordLogin(ctx context.Context, database *db.Database, network, address string) error {
 	identity, err := WalletNFTIdentity(network, address)
@@ -96,17 +99,38 @@ func (minter *Minter) Accept(ctx context.Context, identity string, signed []byte
 		return store.SaveGrant(ctx, grant)
 	})
 }
-func (minter *Minter) EstimateMintUSD(ctx context.Context, network, operatorNetwork, operatorAddress string) (float64, error) {
+func (minter *Minter) CredentialAddresses() map[string]string {
+	minter.keysMu.RLock()
+	defer minter.keysMu.RUnlock()
+	addresses := map[string]string{}
+	for name, sender := range minter.keySenders {
+		addresses[name] = sender
+	}
+	return addresses
+}
+func (minter *Minter) CredentialSources() map[string]string {
+	minter.keysMu.RLock()
+	defer minter.keysMu.RUnlock()
+	sources := map[string]string{}
+	for name, variable := range nftCredentialEnvironments {
+		sources[name] = minter.keySources[name]
+		if strings.TrimSpace(os.Getenv(variable)) != "" {
+			sources[name] = "environment"
+		}
+	}
+	return sources
+}
+func (minter *Minter) EstimateMint(ctx context.Context, network, operatorNetwork, operatorAddress string) (map[string]float64, error) {
 	config, err := minter.database.NFTConfig(ctx)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 	registration, _, err := minter.registration(config)
 	if err != nil || !isNFTOperator(registration, operatorNetwork, operatorAddress) {
-		return 0, errors.New("operator_required")
+		return nil, errors.New("operator_required")
 	}
 	if config.Template == nil {
-		return 0, errors.New("select_welcome_nft_first")
+		return nil, errors.New("select_welcome_nft_first")
 	}
 	for _, registered := range registration.Chains {
 		if registered.Network != network {
@@ -115,28 +139,28 @@ func (minter *Minter) EstimateMintUSD(ctx context.Context, network, operatorNetw
 		applyNFTTemplate(&registered, config.Template)
 		backend, err := minter.blockchain.nftChain(network)
 		if err != nil {
-			return 0, err
+			return nil, err
 		}
 		native, err := backend.EstimateMintCost(ctx, registered)
 		if err != nil || native <= 0 || math.IsNaN(native) || math.IsInf(native, 0) {
-			return 0, errors.New("estimate_unavailable")
+			return nil, errors.New("estimate_unavailable")
 		}
 		price, err := WalletGetPriceUSD(network, minter.blockchain)
 		usd := native * price
 		if err != nil || price <= 0 || usd <= 0 || math.IsNaN(usd) || math.IsInf(usd, 0) || ctx.Err() != nil {
-			return 0, errors.New("price_unavailable")
+			usd = 0
 		}
 		latest, err := minter.database.NFTConfig(ctx)
 		if err != nil {
-			return 0, err
+			return nil, err
 		}
 		latestRegistration, _, err := minter.registration(latest)
 		if err != nil || !reflect.DeepEqual(registration, latestRegistration) || !reflect.DeepEqual(config.Template, latest.Template) {
-			return 0, errors.New("configuration_changed")
+			return nil, errors.New("configuration_changed")
 		}
-		return usd, nil
+		return map[string]float64{"mintUSD": usd, "mintNative": native}, nil
 	}
-	return 0, errors.New("chain_not_registered")
+	return nil, errors.New("chain_not_registered")
 }
 func (minter *Minter) IsOperator(network, address string) bool {
 	return minter.OperatorStatus(network, address) == "authorized"
@@ -361,10 +385,44 @@ func (minter *Minter) SaveConfig(ctx context.Context, config db.NFTConfig, netwo
 		return store.SaveConfig(ctx, config)
 	})
 }
-func (minter *Minter) SaveRegistration(ctx context.Context, registration NFTRegistration, network, address string) error {
-	if err := WalletValidateNFTRegistration(&registration); err != nil {
-		return err
+func (minter *Minter) SaveCredential(ctx context.Context, chain, secret, network, address string) (string, error) {
+	minter.mu.Lock()
+	defer minter.mu.Unlock()
+	registration, _, err := minter.Registration(ctx)
+	if err != nil || !isNFTOperator(registration, network, address) {
+		return "", errors.New("operator_wallet_required")
 	}
+	source := minter.CredentialSources()[chain]
+	if source == "environment" || source == "deployment" {
+		return "", errors.New("credentials_managed_by_deployment")
+	}
+	key, sender, err := minter.credential(registration, chain, secret)
+	if err != nil {
+		return "", err
+	}
+	defer clear(key)
+	err = minter.database.NFTUpdate(ctx, "", func(store *db.NFTStore) error {
+		config, err := store.Config(ctx)
+		if err != nil {
+			return err
+		}
+		current, _, err := minter.registration(config)
+		if err != nil || !reflect.DeepEqual(current, registration) || !isNFTOperator(current, network, address) {
+			return errors.New("registration_changed_reload_settings")
+		}
+		return host.AddSecret(nftSecretName(registration, chain), strings.TrimSpace(secret))
+	})
+	if err != nil {
+		return "", err
+	}
+	minter.keysMu.Lock()
+	defer minter.keysMu.Unlock()
+	clear(minter.keys[chain])
+	minter.keys[chain] = append([]byte(nil), key...)
+	minter.keySenders[chain], minter.keySources[chain] = sender, "os"
+	return sender, nil
+}
+func (minter *Minter) SaveRegistration(ctx context.Context, registration NFTRegistration, network, address string) error {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	expected, source, err := minter.Registration(ctx)
@@ -377,13 +435,56 @@ func (minter *Minter) SaveRegistration(ctx context.Context, registration NFTRegi
 	if !isNFTOperator(expected, network, address) {
 		return errors.New("operator_wallet_required")
 	}
-	for _, config := range registration.Chains {
+	if registration.OperatorNetwork == "" && registration.OperatorAddress == "" {
+		registration.OperatorNetwork, registration.OperatorAddress = expected.OperatorNetwork, expected.OperatorAddress
+	}
+	if len(registration.Chains) > 3 {
+		return errors.New("too_many_chains")
+	}
+	addresses := minter.CredentialAddresses()
+	for index := range registration.Chains {
+		config := &registration.Chains[index]
+		for _, previous := range expected.Chains {
+			if previous.Network != config.Network {
+				continue
+			}
+			if config.Sender == "" {
+				config.Sender = previous.Sender
+			}
+			if config.ChainID == "" {
+				config.ChainID = previous.ChainID
+			}
+			if config.Contract == "" {
+				config.Contract = previous.Contract
+			}
+			if config.CodeHash == "" && strings.EqualFold(config.Contract, previous.Contract) {
+				config.CodeHash = previous.CodeHash
+			}
+		}
+		if config.Sender == "" {
+			config.Sender = addresses[config.Network]
+		}
 		backend, err := minter.blockchain.nftChain(config.Network)
 		if err != nil {
 			return err
 		}
-		if err := backend.ValidateRegistration(ctx, config); err != nil {
+		if err := backend.Defaults(ctx, config); err != nil {
 			return err
+		}
+	}
+	if err := WalletValidateNFTRegistration(&registration); err != nil {
+		return err
+	}
+	changed := !sameNFTRegistration(expected, registration)
+	if changed {
+		for _, config := range registration.Chains {
+			backend, err := minter.blockchain.nftChain(config.Network)
+			if err != nil {
+				return err
+			}
+			if err := backend.ValidateRegistration(ctx, config); err != nil {
+				return err
+			}
 		}
 	}
 	minter.mu.Lock()
@@ -406,16 +507,33 @@ func (minter *Minter) SaveRegistration(ctx context.Context, registration NFTRegi
 		if !reflect.DeepEqual(current, expected) {
 			return errors.New("registration_changed_reload_settings")
 		}
+		if !changed {
+			return nil
+		}
 		config.Enabled = false
 		config.Registration = &registration
 		return store.SaveConfig(ctx, config)
 	})
-	if err == nil {
+	if err == nil && changed {
 		minter.keysMu.Lock()
 		defer minter.keysMu.Unlock()
 		for name, key := range minter.keys {
+			keep := isNFTOperator(registration, expected.OperatorNetwork, expected.OperatorAddress)
+			for _, chain := range registration.Chains {
+				if chain.Network == name {
+					identity, _ := WalletNFTIdentity(name, minter.keySenders[name])
+					keep = keep && identity == chain.SignerIdentity
+				}
+			}
+			if keep {
+				continue
+			}
 			clear(key)
 			delete(minter.keys, name)
+			delete(minter.keySenders, name)
+			if minter.keySources[name] == "os" {
+				delete(minter.keySources, name)
+			}
 		}
 	}
 	return err
@@ -492,6 +610,7 @@ func (minter *Minter) SelectTemplate(ctx context.Context, source db.NFTSource, n
 	})
 }
 func (minter *Minter) StartBootstrap() error {
+	minter.loadCredentials(context.Background())
 	address := os.Getenv("YOURPLACE_MINTER_BOOTSTRAP_ADDR")
 	if address == "" {
 		return nil
@@ -520,6 +639,7 @@ func (minter *Minter) StartBootstrap() error {
 			return
 		}
 		keys := map[string][]byte{}
+		senders := map[string]string{}
 		defer func() {
 			for _, key := range keys {
 				clear(key)
@@ -535,35 +655,29 @@ func (minter *Minter) StartBootstrap() error {
 			http.Error(w, "registration unavailable", http.StatusServiceUnavailable)
 			return
 		}
+		if _, err := WalletNFTIdentity(registration.OperatorNetwork, registration.OperatorAddress); err != nil {
+			http.Error(w, "operator unavailable", http.StatusConflict)
+			return
+		}
 		for name, secret := range payload.Credentials {
-			backend, err := minter.blockchain.nftChain(name)
-			if err != nil {
-				http.Error(w, "invalid credentials", http.StatusBadRequest)
+			if minter.CredentialSources()[name] == "environment" {
+				http.Error(w, "credentials managed by environment", http.StatusConflict)
 				return
 			}
-			key, sender, err := backend.Credential(secret)
+			key, sender, err := minter.credential(registration, name, secret)
 			if err != nil {
 				http.Error(w, "invalid credentials", http.StatusBadRequest)
 				return
 			}
 			keys[name] = key
-			matched := false
-			actual, _ := WalletNFTIdentity(name, sender)
-			for _, expected := range registration.Chains {
-				identity, identityErr := WalletNFTIdentity(expected.Network, expected.Sender)
-				if identityErr == nil && name == expected.Network && identity == actual {
-					matched = true
-				}
-			}
-			if !matched {
-				http.Error(w, "sender mismatch", http.StatusBadRequest)
-				return
-			}
+			senders[name] = sender
 		}
 		minter.keysMu.Lock()
 		for name, key := range keys {
 			clear(minter.keys[name])
 			minter.keys[name] = append([]byte(nil), key...)
+			minter.keySenders[name] = senders[name]
+			minter.keySources[name] = "deployment"
 		}
 		minter.keysMu.Unlock()
 		w.WriteHeader(http.StatusNoContent)
@@ -759,6 +873,73 @@ func (minter *Minter) advance(ctx context.Context, owner string, grant db.NFTGra
 	}
 	_ = backend.Broadcast(ctx, grant.Config, tx)
 }
+func (minter *Minter) credential(registration NFTRegistration, name, secret string) ([]byte, string, error) {
+	if nftCredentialEnvironments[name] == "" || len(secret) == 0 || len(secret) > 1024 {
+		return nil, "", errors.New("invalid_credentials")
+	}
+	backend, err := minter.blockchain.nftChain(name)
+	if err != nil {
+		return nil, "", errors.New("chain_unavailable")
+	}
+	key, sender, err := backend.Credential(secret)
+	if err != nil {
+		clear(key)
+		return nil, "", errors.New("invalid_credentials")
+	}
+	actual, err := WalletNFTIdentity(name, sender)
+	if err != nil {
+		clear(key)
+		return nil, "", errors.New("invalid_credentials")
+	}
+	for _, expected := range registration.Chains {
+		if expected.Network != name {
+			continue
+		}
+		identity, err := WalletNFTIdentity(name, expected.Sender)
+		if err != nil || identity != actual {
+			clear(key)
+			return nil, "", errors.New("credential_sender_mismatch")
+		}
+	}
+	return key, sender, nil
+}
+func (minter *Minter) loadCredentials(ctx context.Context) {
+	minter.mu.Lock()
+	defer minter.mu.Unlock()
+	registration, _, err := minter.Registration(ctx)
+	if err != nil {
+		return
+	}
+	if _, err := WalletNFTIdentity(registration.OperatorNetwork, registration.OperatorAddress); err != nil {
+		return
+	}
+	for name, variable := range nftCredentialEnvironments {
+		if minter.CredentialSources()[name] == "deployment" {
+			continue
+		}
+		secret, source := strings.TrimSpace(os.Getenv(variable)), "environment"
+		if secret == "" {
+			secret, source = host.GetSecret(nftSecretName(registration, name)), "os"
+		}
+		if secret == "" {
+			continue
+		}
+		key, sender, err := minter.credential(registration, name, secret)
+		secret = ""
+		if err != nil {
+			core.LogDebug("Minter credential unavailable for " + name)
+			continue
+		}
+		minter.keysMu.Lock()
+		clear(minter.keys[name])
+		minter.keys[name], minter.keySenders[name], minter.keySources[name] = key, sender, source
+		minter.keysMu.Unlock()
+	}
+}
+func nftSecretName(registration NFTRegistration, chain string) string {
+	identity, _ := WalletNFTIdentity(registration.OperatorNetwork, registration.OperatorAddress)
+	return "yourplace.minter." + chain + "." + identity
+}
 func (minter *Minter) ownGrant(ctx context.Context, identity string) (db.NFTGrant, error) {
 	grants, err := minter.database.NFTGrants(ctx, identity, 0, 1, false)
 	if err != nil {
@@ -803,6 +984,25 @@ func (minter *Minter) registration(config db.NFTConfig) (NFTRegistration, string
 		return *config.Registration, "settings", nil
 	}
 	return minter.owner, "server_owner", nil
+}
+func sameNFTRegistration(left, right NFTRegistration) bool {
+	if !isNFTOperator(left, right.OperatorNetwork, right.OperatorAddress) || len(left.Chains) != len(right.Chains) {
+		return false
+	}
+	for _, a := range left.Chains {
+		matched := false
+		for _, b := range right.Chains {
+			ai, ae := WalletNFTIdentity(a.Network, a.Sender)
+			bi, be := WalletNFTIdentity(b.Network, b.Sender)
+			if ae == nil && be == nil && ai == bi && a.Network == b.Network && a.ChainID == b.ChainID && strings.EqualFold(a.Contract, b.Contract) && strings.EqualFold(a.CodeHash, b.CodeHash) {
+				matched = true
+			}
+		}
+		if !matched {
+			return false
+		}
+	}
+	return true
 }
 func (minter *Minter) wait(ctx context.Context, owner string, grant db.NFTGrant, reason string) {
 	saveCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
