@@ -78,8 +78,7 @@ func LogInToXcom(email, username, password string) ([]*network.Cookie, error) {
 	defer timeoutCancel()
 
 	captureHTML := func(stepName string) {
-		var html string
-		err := chromedp.Run(ctx, chromedp.EvaluateAsDevTools(`document.documentElement.outerHTML`, &html))
+		html, err := chromedp.Run(ctx, chromedp.EvaluateAsDevTools[string](`document.documentElement.outerHTML`))
 		if err == nil {
 			filename := fmt.Sprintf("%sdebug_%s.html", host.GetDataDir(), stepName)
 			err = os.WriteFile(filename, []byte(html), 0644)
@@ -93,8 +92,7 @@ func LogInToXcom(email, username, password string) ([]*network.Cookie, error) {
 		}
 	}
 	captureScreenshot := func(stepName string) {
-		var buf []byte
-		err := chromedp.Run(ctx, chromedp.FullScreenshot(&buf, 90))
+		buf, err := chromedp.Run(ctx, chromedp.FullScreenshot(90))
 		if err == nil {
 			filename := fmt.Sprintf("%sscreenshot_%s.png", host.GetDataDir(), stepName)
 			err = os.WriteFile(filename, buf, 0644)
@@ -115,9 +113,9 @@ func LogInToXcom(email, username, password string) ([]*network.Cookie, error) {
 
 	// Navigate to the login page
 	core.LogDebug("Navigating to X.com")
-	err := chromedp.Run(ctx,
+	err := chromedp.Do(ctx,
 		chromedp.Navigate("https://x.com/i/flow/login"),
-		chromedp.WaitVisible("body", chromedp.ByQuery),
+		chromedp.WaitVisible(chromedp.CSS("body")),
 		chromedp.Sleep(time.Duration(security.RandomUint(2, 4))*time.Second),
 	)
 	if err != nil {
@@ -126,8 +124,8 @@ func LogInToXcom(email, username, password string) ([]*network.Cookie, error) {
 
 	// Enter email address
 	core.LogDebug("Email Entry")
-	err = chromedp.Run(ctx,
-		chromedp.WaitVisible("input[autocomplete=\"username\"]", chromedp.ByQuery),
+	err = chromedp.Do(ctx,
+		chromedp.WaitVisible(chromedp.CSS("input[autocomplete=\"username\"]")),
 		slowType("input[autocomplete=\"username\"]", email+kb.Enter),
 		chromedp.Sleep(time.Duration(security.RandomUint(5, 10))*time.Second),
 	)
@@ -138,10 +136,10 @@ func LogInToXcom(email, username, password string) ([]*network.Cookie, error) {
 	// Check if "Enter your phone number or username" prompt appears
 	core.LogDebug("Checking if phone number or username is required")
 	var pageText string
-	err = chromedp.Run(ctx, chromedp.EvaluateAsDevTools(`document.body.innerText`, &pageText))
+	pageText, err = chromedp.Run(ctx, chromedp.EvaluateAsDevTools[string](`document.body.innerText`))
 	if strings.Contains(pageText, "Enter your phone number or username") {
 		core.LogDebug("Username Entry")
-		err2 := chromedp.Run(ctx,
+		err2 := chromedp.Do(ctx,
 			chromedp.WaitVisible("input[data-testid=\"ocfEnterTextTextInput\"]"),
 			slowType("input[data-testid=\"ocfEnterTextTextInput\"]", username+kb.Enter),
 			chromedp.Sleep(time.Duration(security.RandomUint(5, 10))*time.Second),
@@ -152,8 +150,8 @@ func LogInToXcom(email, username, password string) ([]*network.Cookie, error) {
 	}
 
 	// Enter password
-	err = chromedp.Run(ctx,
-		chromedp.WaitVisible("input[type=\"password\"]", chromedp.ByQuery),
+	err = chromedp.Do(ctx,
+		chromedp.WaitVisible(chromedp.CSS("input[type=\"password\"]")),
 		slowType("input[type=\"password\"]", password+kb.Enter),
 		chromedp.Sleep(time.Duration(security.RandomUint(15, 30))*time.Second),
 	)
@@ -163,25 +161,17 @@ func LogInToXcom(email, username, password string) ([]*network.Cookie, error) {
 
 	// Check if logged in
 	core.LogDebug("Checking if logged in")
-	err = chromedp.Run(ctx,
-		chromedp.WaitVisible("a[href=\"/compose/post\"]", chromedp.ByQuery),
+	err = chromedp.Do(ctx,
+		chromedp.WaitVisible(chromedp.CSS("a[href=\"/compose/post\"]")),
 	)
 
 	// Retrieve all cookies after successful login
 	var cookies []*network.Cookie
-	err = chromedp.Run(ctx,
-		chromedp.ActionFunc(func(ctx context.Context) error {
-			cookiesResult, err3 := network.GetCookies().Do(ctx)
-			if err3 != nil {
-				return err3
-			}
-			cookies = cookiesResult
-			return nil
-		}),
-	)
+	cookiesResult, err := chromedp.Call(ctx, network.GetCookies, network.GetCookiesParams{})
 	if err != nil {
 		return nil, core.LogErrorReturn("Cookie Retrieval Error: " + err.Error())
 	}
+	cookies = cookiesResult.Cookies
 	return cookies, nil
 }
 func SaveCookies(cookies []*network.Cookie) {
@@ -439,15 +429,17 @@ func XcomGetHomeTimelineScrape(email, username, password string, maxResults int)
 	defer cancel()
 	ctx, timeoutCancel := context.WithTimeout(ctx, 120*time.Second)
 	defer timeoutCancel()
-	err = chromedp.Run(ctx,
-		chromedp.ActionFunc(func(ctx context.Context) error {
+	err = chromedp.Do(ctx,
+		chromedp.Func(func(ctx context.Context, target *chromedp.Target) error {
 			for _, cookie := range cookies {
-				err := network.SetCookie(cookie.Name, cookie.Value).
-					WithDomain(cookie.Domain).
-					WithPath(cookie.Path).
-					WithSecure(cookie.Secure).
-					WithHTTPOnly(cookie.HTTPOnly).
-					Do(ctx)
+				_, err := chromedp.Call(ctx, network.SetCookie, network.SetCookieParams{
+					Name:     cookie.Name,
+					Value:    cookie.Value,
+					Domain:   cookie.Domain,
+					Path:     cookie.Path,
+					Secure:   new(cookie.Secure),
+					HTTPOnly: new(cookie.HTTPOnly),
+				})
 				if err != nil {
 					return err
 				}
@@ -456,11 +448,11 @@ func XcomGetHomeTimelineScrape(email, username, password string, maxResults int)
 		}),
 		chromedp.Sleep(addTimeVariation(time.Duration(security.RandomUint(1, 3))*time.Second)),
 		chromedp.Navigate("https://x.com/home"),
-		chromedp.WaitVisible("article[data-testid=\"tweet\"]", chromedp.ByQuery),
+		chromedp.WaitVisible(chromedp.CSS("article[data-testid=\"tweet\"]")),
 		chromedp.Sleep(addTimeVariation(time.Duration(security.RandomUint(2, 4))*time.Second)),
-		chromedp.EvaluateAsDevTools(`window.scrollBy(0, 500)`, nil),
+		chromedp.EvaluateAsDevTools[chromedp.Void](`window.scrollBy(0, 500)`),
 		chromedp.Sleep(addTimeVariation(time.Duration(security.RandomUint(1, 3))*time.Second)),
-		chromedp.EvaluateAsDevTools(`window.scrollBy(0, 300)`, nil),
+		chromedp.EvaluateAsDevTools[chromedp.Void](`window.scrollBy(0, 300)`),
 		chromedp.Sleep(addTimeVariation(time.Duration(security.RandomUint(2, 4))*time.Second)),
 	)
 	if err != nil {
@@ -489,7 +481,7 @@ func XcomGetHomeTimelineScrape(email, username, password string, maxResults int)
 			return JSON.stringify(results);
 		})()
 	`, maxResults)
-	err = chromedp.Run(ctx, chromedp.EvaluateAsDevTools(extractScript, &tweetsJSON))
+	tweetsJSON, err = chromedp.Run(ctx, chromedp.EvaluateAsDevTools[string](extractScript))
 	if err != nil {
 		return nil, core.LogDebugReturn("tweet extraction error: " + err.Error())
 	}
@@ -513,10 +505,10 @@ func XcomGetHomeTimelineScrape(email, username, password string, maxResults int)
 	return posts, nil
 }
 
-func slowType(selector, text string) chromedp.Action {
-	return chromedp.ActionFunc(func(ctx context.Context) error {
+func slowType(selector, text string) chromedp.Action[chromedp.Void] {
+	return chromedp.Func(func(ctx context.Context, target *chromedp.Target) error {
 		for _, char := range text {
-			err := chromedp.SendKeys(selector, string(char), chromedp.ByQuery).Do(ctx)
+			err := chromedp.Do(ctx, chromedp.SendKeys(chromedp.CSS(selector), string(char)))
 			if err != nil {
 				return err
 			}
