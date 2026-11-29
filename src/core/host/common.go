@@ -312,19 +312,29 @@ func UnzipFile(path string, destination string) error {
 		return _core.LogErrorReturn("Could not get zip file: " + err.Error())
 	}
 	defer zipFile.Close()
+	destination = security.SanitizePathTraversal(destination)
+	root, err := os.OpenRoot(destination)
+	if err != nil {
+		return _core.LogDebugReturn("Could not open extraction directory")
+	}
+	defer root.Close()
 	for _, file := range zipFile.File {
 		rc, err := file.Open()
 		if err != nil {
 			return _core.LogErrorReturn("Could not open zip file: " + err.Error())
 		}
 		defer rc.Close()
-		destination = security.SanitizePathTraversal(destination)
-		path := filepath.Join(destination, file.Name)
 		if file.FileInfo().IsDir() {
-			os.MkdirAll(path, file.Mode())
+			err = root.MkdirAll(file.Name, file.Mode().Perm())
+			if err != nil {
+				return _core.LogDebugReturn("Could not create extraction directory")
+			}
 		} else {
-			os.MkdirAll(filepath.Dir(path), file.Mode())
-			f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, file.Mode())
+			err = root.MkdirAll(filepath.Dir(file.Name), 0755)
+			if err != nil {
+				return _core.LogDebugReturn("Could not create extraction directory")
+			}
+			f, err := root.OpenFile(file.Name, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, file.Mode().Perm())
 			if err != nil {
 				return _core.LogErrorReturn("Could not open file for unzipping: " + err.Error())
 			}
@@ -350,6 +360,13 @@ func UntarFile(path string, destination string) {
 		return
 	}
 	defer gzipReader.Close()
+	destination = security.SanitizePathTraversal(destination)
+	root, err := os.OpenRoot(destination)
+	if err != nil {
+		_core.LogDebug("Could not open extraction directory")
+		return
+	}
+	defer root.Close()
 	tarReader := tar.NewReader(gzipReader)
 	for {
 		header, err := tarReader.Next()
@@ -360,22 +377,20 @@ func UntarFile(path string, destination string) {
 			_core.LogError("error untarring file: " + err.Error())
 			return
 		}
-		destination = security.SanitizePathTraversal(destination)
-		filePath := filepath.Join(destination, header.Name)
 		if header.FileInfo().IsDir() {
-			err := os.MkdirAll(filePath, os.FileMode(header.Mode))
+			err := root.MkdirAll(header.Name, os.FileMode(header.Mode).Perm())
 			if err != nil {
 				_core.LogError("could not create directory: " + err.Error())
 				return
 			}
 		} else {
 			// Ensure parent directory exists
-			err := os.MkdirAll(filepath.Dir(filePath), 0755)
+			err := root.MkdirAll(filepath.Dir(header.Name), 0755)
 			if err != nil {
 				_core.LogError("could not create parent directory: " + err.Error())
 				return
 			}
-			file, err := os.OpenFile(filePath, os.O_CREATE|os.O_RDWR, os.FileMode(header.Mode))
+			file, err := root.OpenFile(header.Name, os.O_CREATE|os.O_RDWR|os.O_TRUNC, os.FileMode(header.Mode).Perm())
 			if err != nil {
 				_core.LogError("could not create new file to untar to: " + err.Error())
 				return

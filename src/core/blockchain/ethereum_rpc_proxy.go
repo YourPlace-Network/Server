@@ -62,16 +62,21 @@ func InitEthereumRPCProxy(targetURL string, rateLimit int) *EthereumRPCProxy {
 }
 
 func (p *EthereumRPCProxy) HandleHTTP(w http.ResponseWriter, r *http.Request) {
+	const maximumRequestSize = 1 << 20
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	body, err := io.ReadAll(r.Body)
+	defer r.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(r.Body, maximumRequestSize+1))
 	if err != nil {
 		http.Error(w, "Failed to read request body", http.StatusBadRequest)
 		return
 	}
-	defer r.Body.Close()
+	if len(body) > maximumRequestSize {
+		http.Error(w, "Request body exceeds limit", http.StatusRequestEntityTooLarge)
+		return
+	}
 	statusCode, respBody, err := p.ProxyRequest(body)
 	if err != nil {
 		core.LogDebug("Ethereum RPC proxy error: " + err.Error())

@@ -181,6 +181,7 @@ func streamLocalFileInline(c *gin.Context, database *db.Database, localFile map[
 		mimeType = "application/octet-stream"
 	}
 	c.Header("Cache-Control", "private, no-store, must-revalidate")
+	c.Header("Content-Security-Policy", "sandbox; default-src 'none'; base-uri 'none'; form-action 'none'")
 	c.Header("Content-Type", mimeType)
 	http.ServeContent(c.Writer, c.Request, fileInfo.Name(), fileInfo.ModTime(), fileHandle)
 }
@@ -346,6 +347,7 @@ func FilesRoutes(router *gin.Engine, database *db.Database, ipfs *network.IPFS, 
 			c.AbortWithStatusJSON(http.StatusRequestEntityTooLarge, gin.H{"status": "File size exceeds limit"})
 			return
 		}
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxUploadSize)
 		form, err := c.MultipartForm()
 		if err != nil {
 			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"status": "No file uploaded"})
@@ -447,19 +449,9 @@ func FilesRoutes(router *gin.Engine, database *db.Database, ipfs *network.IPFS, 
 			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"status": "Invalid URL"})
 			return
 		}
-		client := &http.Client{
-			Timeout: 30 * time.Second,
-			CheckRedirect: func(req *http.Request, via []*http.Request) error {
-				if len(via) >= 10 {
-					return http.ErrUseLastResponse
-				}
-				if req.URL == nil || req.URL.Host == "" || security.IsPrivateHost(req.URL.Hostname()) {
-					return http.ErrUseLastResponse
-				}
-				return nil
-			},
-		}
-		req, err := http.NewRequest(http.MethodGet, requestData.URL, nil)
+		client := security.PublicHTTPClient(30 * time.Second)
+		defer client.CloseIdleConnections()
+		req, err := http.NewRequestWithContext(c.Request.Context(), http.MethodGet, requestData.URL, nil)
 		if err != nil {
 			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"status": "Invalid URL"})
 			return

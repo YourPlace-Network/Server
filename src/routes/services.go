@@ -112,11 +112,12 @@ func ServicesRoutes(router *gin.Engine, title string, database *db.Database, _bl
 				return
 			}
 		}
-		pageHtml, err := network.HttpGet(targetUrl, 10)
+		pageBytes, err := network.HttpGetPublic(targetUrl, 10, 1<<20)
 		if err != nil {
 			c.AbortWithStatusJSON(http.StatusBadGateway, gin.H{"error": "Failed to fetch page"})
 			return
 		}
+		pageHtml := string(pageBytes)
 		if len(pageHtml) > 100000 {
 			pageHtml = pageHtml[:100000]
 		}
@@ -126,7 +127,8 @@ func ServicesRoutes(router *gin.Engine, title string, database *db.Database, _bl
 			oembedParsed, parseErr := url.Parse(oembedEndpoint)
 			if parseErr == nil && !security.IsPrivateHost(oembedParsed.Hostname()) {
 				var oembedResponse map[string]interface{}
-				if fetchErr := network.HttpGetJson(oembedEndpoint, &oembedResponse); fetchErr == nil {
+				oembedBytes, fetchErr := network.HttpGetPublic(oembedEndpoint, 10, 1<<20)
+				if fetchErr == nil && json.Unmarshal(oembedBytes, &oembedResponse) == nil {
 					filtered = network.FilterOEmbedResponse(oembedResponse)
 				}
 			}
