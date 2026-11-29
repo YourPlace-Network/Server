@@ -33,7 +33,6 @@ __pycache__/
 main.exe
 yarn.lock
 yarn-error.log
-package-lock.json
 /node_modules/
 /src/www/js/
 /src/www/tinymce/

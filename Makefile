@@ -56,10 +56,10 @@ else
 	go clean
 endif
 install:
-	$(NPM) install --force
+	$(NPM) ci
 test:
-	$(which golangci-lint) run --enable-all
-	go test
+	go test ./...
+	golangci-lint run --default all
 
 # --- Build Commands --- #
 build: clean

@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2022",
+    "types": ["bootstrap", "node"],
     "module": "ES2022",
     "moduleResolution": "Bundler",
     "allowJs": true,
@@ -21,11 +22,7 @@
     "noFallthroughCasesInSwitch": true,
     "moduleDetection": "force",
     "verbatimModuleSyntax": true,
-    "resolveJsonModule": true,
-    "baseUrl": ".",
-    "paths": {
-      "*": ["*"],
-    }
+    "resolveJsonModule": true
   },
   "include": [
     "**/*.ts", "pages/**/*.ts", "components/**/*.ts", "util/**/*.ts", "services/**/*.ts"

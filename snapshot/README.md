@@ -122,5 +122,5 @@ make snapshot_dbg_run
 ### Container Build
 - Multi-stage Dockerfile using Ubuntu 24.04
 - Builds from local repository code (not GitHub clone)
-- Go 1.25.1 for compilation
+- Uses the Go version declared in `go.mod`
 - Final image includes only binary and runtime dependencies

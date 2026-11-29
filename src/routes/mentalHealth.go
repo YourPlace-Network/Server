@@ -1171,4 +1171,5 @@ var mentalHealthTips = []string{
 	"'Do not look back' is a common command in ancient mythology around the world",
 	"The degree to which a person can grow is directly proportional to the amount of truth they can accept about themselves without running away.",
 	"It's a good thing to want to be an intelligent person. But realize that it is possible to be so smart in one area, that you become functionally retarted in all others. People see that intellectual imbalance, and they will take opportunities away from you, thus reducing your overall potential. Some of the smartest men in the world died alone, hated and with nothing. And nobody really wants to end up like that",
+	"You have to ask for the conditions you want, and be ready and willing to walk away if you can't get them. Your expectations need to be reasonable, and position flexible, to ever win this negotiation. Consider beforehand what you'd be willing to give up or add in, to better the deal. And be ready to search for creative solutions to find a reasonable outcome",
 }

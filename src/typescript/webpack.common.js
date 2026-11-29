@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import path from "path";
 import { fileURLToPath } from "url";
 import webpack from "webpack";
@@ -51,15 +52,9 @@ export default {
                 filename: "../fonts/[name][ext]"
             }
         },{
-            test: /\.tsx?$/,
-            use: [{
-                loader: "ts-loader",
-                options: {
-                    configFile: path.resolve(__dirname, "./tsconfig.json"),
-                }
-            }],
+            test: /\.ts$/,
+            resolve: { fullySpecified: false },
             include: path.resolve(__dirname, "."),
-            exclude: /node_modules/,
         },{
             test: /\.css$/,
             include: path.resolve(__dirname, "../../node_modules/flatpickr"),
@@ -134,6 +129,15 @@ export default {
         }
     },
     plugins: [
+        {
+            apply(compiler) {
+                compiler.hooks.beforeCompile.tap("TypeScript", () => {
+                    const tsc = path.resolve(__dirname, "../../node_modules/typescript/bin/tsc");
+                    const config = path.resolve(__dirname, "tsconfig.json");
+                    execFileSync(process.execPath, [tsc, "--noEmit", "--project", config], { stdio: "inherit" });
+                });
+            },
+        },
         new webpack.IgnorePlugin({
             resourceRegExp: /^@react-native-async-storage\/async-storage$/,
         }),
@@ -159,6 +163,7 @@ export default {
         })
     ],
     experiments: {
+        typescript: true,
         topLevelAwait: true,
     },
     ignoreWarnings: [{

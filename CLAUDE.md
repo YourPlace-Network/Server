@@ -96,7 +96,7 @@ YourPlace is a **distributed social media platform** built with a 4-tier layered
 - **Database**: `yourplace.db` in data directory
 
 ### Testing and Quality
-- Use `golangci-lint` with `--enable-all` for comprehensive linting
+- Use `golangci-lint run --default all` for comprehensive linting
 - Test files located in `src/tests/` directory
 - Browser testing via automated Chromedp integration
 - Network connectivity and port availability checks built-in

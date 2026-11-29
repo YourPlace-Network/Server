@@ -73,17 +73,10 @@ func ProfileRoutes(router *gin.Engine, title string, database *db.Database, _blo
 		token := middleware.GetCSRFToken(c)
 		ipfsGateway := getConfiguredIPFSGateway(database)
 		// Check if the profile viewer is the profile owner
+		userAddress, userBlockchain, authenticated := getViewerIdentity(c)
 		isGuest := true
-		userAddress := ""
-		userBlockchain := ""
-		viewerAddress, addressOk := c.Get("accountAddress")
-		viewerBlockchain, blockchainOk := c.Get("blockchain")
-		if addressOk && blockchainOk {
-			userAddress = viewerAddress.(string)
-			userBlockchain = viewerBlockchain.(string)
-			if (viewerAddress == addressParam) && (viewerBlockchain == blockchainParam) {
-				isGuest = false
-			}
+		if authenticated && userAddress == addressParam && userBlockchain == blockchainParam {
+			isGuest = false
 		}
 		if !database.ProfileIsEnsDataFresh(addressParam, blockchainParam) {
 			ensName, _ := blockchain2.WalletGetName(blockchainParam, addressParam, _blockchain)
@@ -117,7 +110,7 @@ func ProfileRoutes(router *gin.Engine, title string, database *db.Database, _blo
 			"ipfsGateway":           ipfsGateway,
 			"injectedAddress":       addressParam,
 			"injectedBlockchain":    blockchainParam,
-			"isCookieAuthenticated": true,
+			"isCookieAuthenticated": authenticated,
 			"isGuest":               isGuest, // Guest mode distinguishes if the viewer is the guest or owner of the profile
 			"gatewayMintEnabled":    gatewayMintEnabled == "true",
 			"gatewayMode":           gateway,

@@ -4,9 +4,11 @@ RUN apt-get update && apt-get install -y \
     wget ca-certificates make \
     && rm -rf /var/lib/apt/lists/*
 
-RUN wget https://go.dev/dl/go1.25.4.linux-amd64.tar.gz && \
-    tar -C /usr/local -xzf go1.25.4.linux-amd64.tar.gz && \
-    rm go1.25.4.linux-amd64.tar.gz
+COPY go.mod /tmp/go.mod
+RUN GO_VERSION=$(awk '$1 == "go" {print $2}' /tmp/go.mod) && \
+    wget -O /tmp/go.tar.gz "https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz" && \
+    tar -C /usr/local -xzf /tmp/go.tar.gz && \
+    rm /tmp/go.tar.gz
 
 ENV PATH="/usr/local/go/bin:${PATH}"
 

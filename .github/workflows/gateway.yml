@@ -31,7 +31,7 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - name: Trigger Ubuntu Workflow
       if: ${{ !inputs.bootstrap_only }}
@@ -57,7 +57,7 @@ jobs:
         echo "Ubuntu workflow completed successfully!"
 
     - name: Configure AWS Credentials
-      uses: aws-actions/configure-aws-credentials@00943011d9042930efac3dcd3a170e4273319bc8 # v5.1.0
+      uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
       with:
         role-to-assume: arn:aws:iam::306570693158:role/gateway-github-actions
         aws-region: ${{ env.AWS_REGION }}
@@ -65,7 +65,7 @@ jobs:
     - name: Login to Amazon ECR
       if: ${{ !inputs.bootstrap_only }}
       id: login-ecr
-      uses: aws-actions/amazon-ecr-login@062b18b96a7aff071d4dc91bc00c4c1a7945b076 # v2.0.1
+      uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2.2.0
 
     - name: Build and Push Docker Image
       if: ${{ !inputs.bootstrap_only }}
@@ -159,10 +159,10 @@ jobs:
         shell: bash
     steps:
     - name: Checkout
-      uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - name: Configure AWS Credentials
-      uses: aws-actions/configure-aws-credentials@00943011d9042930efac3dcd3a170e4273319bc8 # v5.1.0
+      uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
       with:
         role-to-assume: arn:aws:iam::306570693158:role/gateway-github-actions
         aws-region: ${{ env.AWS_REGION }}
