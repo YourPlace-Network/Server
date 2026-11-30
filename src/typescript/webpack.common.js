@@ -53,6 +53,7 @@ export default {
             }
         },{
             test: /\.ts$/,
+            type: "javascript/auto",
             resolve: { fullySpecified: false },
             include: path.resolve(__dirname, "."),
         },{
