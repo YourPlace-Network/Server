@@ -129,14 +129,11 @@ func main() {
 		}
 		host.Shutdown(0) // Important to exit after patching
 	}
-	if shortcut { // If started via shortcut
-		core.LogDebug("Running via shortcut")
-		if !host.CreateMutex("YourPlace") { // if another instance is already running, open the UI and exit
+	if !host.CreateMutex("YourPlace") {
+		if shortcut {
 			host.OpenBrowser(protocol + "://" + domain + ":" + strconv.Itoa(port))
-			host.Shutdown(0)
+			return
 		}
-	}
-	if !host.CreateMutex("YourPlace") { // ensure only one instance is running
 		core.LogFatal("Another instance of YourPlace is already running")
 	}
 	defer host.ReleaseMutex()

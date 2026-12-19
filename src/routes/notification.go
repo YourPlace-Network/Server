@@ -137,12 +137,15 @@ func NotificationRoutes(router *gin.Engine, title string, database *db.Database,
 			c.SecureJSON(http.StatusBadRequest, gin.H{"error": "Missing notification ID"})
 			return
 		}
-		userAddress, _ := getAuthenticatedUser(c, cryptoSeed, database)
-		if userAddress == "" {
+		userAddress, userBlockchain, authenticated := getViewerIdentity(c)
+		if !authenticated || userAddress == "" || userBlockchain == "" {
 			c.SecureJSON(http.StatusUnauthorized, gin.H{"error": "Not authenticated"})
 			return
 		}
-		database.UserNotificationDismiss(id)
+		if err := database.UserNotificationDismiss(id, userAddress, userBlockchain); err != nil {
+			c.SecureJSON(http.StatusInternalServerError, gin.H{"error": "Could not dismiss notification"})
+			return
+		}
 		c.SecureJSON(http.StatusOK, gin.H{"status": "dismissed"})
 	})
 	router.POST("/notifications/seen", func(c *gin.Context) {

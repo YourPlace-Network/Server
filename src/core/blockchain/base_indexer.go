@@ -1306,20 +1306,17 @@ func BaseIndexerCatchUpAll(database *db.Database) (bool, string) {
 		BaseIndexerStop()
 		for i := 0; i < 120; i++ {
 			if !IsIndexing {
-				snapshotDir := filepath.Join(host.GetDataDir(), "snapshots")
-				host.CreateFolder(snapshotDir)
+				snapshotDir, err := os.MkdirTemp(host.GetDataDir(), "base-catchup-")
+				if err != nil {
+					core.LogError("[Base] Could not create snapshot directory: " + err.Error())
+					database.MetaUpdateValue(metaKey, "")
+					return
+				}
+				defer host.DeleteAll(snapshotDir)
 				snapshotFile := filepath.Join(snapshotDir, "base-snapshot-complete.db.gz")
 				snapshotMetadataFile := filepath.Join(snapshotDir, "base-snapshot-complete.json")
-				if host.DoesExist(snapshotFile) {
-					core.LogDebug("[Base] Deleting existing snapshot file: " + snapshotFile)
-					host.DeleteIfExists(snapshotFile)
-				}
-				if host.DoesExist(snapshotMetadataFile) {
-					core.LogDebug("[Base] Deleting existing snapshot metadata file: " + snapshotMetadataFile)
-					host.DeleteIfExists(snapshotMetadataFile)
-				}
 				core.LogInfo("[Base] Downloading snapshot from: " + snapshotURL)
-				err := network.HttpGetFile(snapshotURL, snapshotFile)
+				err = network.HttpGetFile(snapshotURL, snapshotFile)
 				if err != nil {
 					core.LogError("[Base] Could not download snapshot: " + err.Error())
 					database.MetaUpdateValue(metaKey, "")
@@ -1380,7 +1377,6 @@ func BaseIndexerCatchUpAll(database *db.Database) (bool, string) {
 				database.IndexerUpdateHeadBlock(jobUUID, uint64(headBlock))
 				database.IndexerUpdateTailBlock(jobUUID, uint64(tailBlock))
 				database.IndexerUpdateJobStatus(jobUUID, "complete")
-				host.DeleteAll(snapshotDir)
 				core.LogInfo("[Base] Snapshot import complete")
 				return
 			}

@@ -845,20 +845,17 @@ func AlgoIndexerCatchUpAll(database *db.Database) (bool, string) {
 		AlgoIndexerStop()
 		for i := 0; i < 120; i++ {
 			if !IsAlgoIndexing {
-				snapshotDir := filepath.Join(host.GetDataDir(), "snapshots")
-				host.CreateFolder(snapshotDir)
+				snapshotDir, err := os.MkdirTemp(host.GetDataDir(), "algorand-catchup-")
+				if err != nil {
+					core.LogError("[Algo] Could not create snapshot directory: " + err.Error())
+					database.MetaUpdateValue(metaKey, "")
+					return
+				}
+				defer host.DeleteAll(snapshotDir)
 				snapshotFile := filepath.Join(snapshotDir, "algorand-snapshot-complete.db.gz")
 				snapshotMetadataFile := filepath.Join(snapshotDir, "algorand-snapshot-complete.json")
-				if host.DoesExist(snapshotFile) {
-					core.LogDebug("[Algo] Deleting existing snapshot file: " + snapshotFile)
-					host.DeleteIfExists(snapshotFile)
-				}
-				if host.DoesExist(snapshotMetadataFile) {
-					core.LogDebug("[Algo] Deleting existing snapshot metadata file: " + snapshotMetadataFile)
-					host.DeleteIfExists(snapshotMetadataFile)
-				}
 				core.LogInfo("[Algo] Downloading snapshot from: " + snapshotURL)
-				err := network.HttpGetFile(snapshotURL, snapshotFile)
+				err = network.HttpGetFile(snapshotURL, snapshotFile)
 				if err != nil {
 					core.LogError("[Algo] Could not download snapshot: " + err.Error())
 					database.MetaUpdateValue(metaKey, "")
@@ -919,7 +916,6 @@ func AlgoIndexerCatchUpAll(database *db.Database) (bool, string) {
 				database.IndexerUpdateHeadBlock(jobUUID, uint64(headBlock))
 				database.IndexerUpdateTailBlock(jobUUID, uint64(tailBlock))
 				database.IndexerUpdateJobStatus(jobUUID, "complete")
-				host.DeleteAll(snapshotDir)
 				core.LogInfo("[Algo] Snapshot import complete")
 				return
 			}

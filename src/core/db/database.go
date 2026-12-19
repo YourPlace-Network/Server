@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 )
@@ -1014,6 +1015,32 @@ func (db *Database) GetFollowersFeed(followerAddress string, followerBlockchain 
 	}
 	return nil
 }
+func followersFeedQuery(address string, blockchain string, limit int, offset int, mysql bool) (string, []interface{}) {
+	blockchain = strings.ToLower(blockchain)
+	if !slices.Contains(core.ValidNetworks, blockchain) {
+		return "", nil
+	}
+	addressParam := "?"
+	followeeAddress := "followeeAddress"
+	if mysql {
+		addressParam = "BINARY ?"
+		followeeAddress = "BINARY followeeAddress"
+	}
+	query := fmt.Sprintf(`WITH follows AS (
+		SELECT followeeAddress, followeeBlockchain FROM onchain_%s_follow
+		WHERE followerAddress = %s AND followerBlockchain = ?
+	) `, blockchain, addressParam)
+	args := []interface{}{address, blockchain}
+	var posts []string
+	for _, chain := range core.ValidNetworks {
+		posts = append(posts, fmt.Sprintf(`SELECT txHash, COALESCE(parentTxHash, '') AS parentTxHash, timestamp, data, fromAddress, ? AS blockchain
+			FROM onchain_%s_post WHERE data IS NOT NULL AND fromAddress IN
+			(SELECT %s FROM follows WHERE followeeBlockchain = ?)`, chain, followeeAddress))
+		args = append(args, chain, chain)
+	}
+	query += strings.Join(posts, " UNION ALL ") + " ORDER BY timestamp DESC, txHash DESC, blockchain LIMIT ? OFFSET ?"
+	return query, append(args, limit, offset)
+}
 func (db *Database) ProfileGetAddressesWithMissingEnsData(blockchain string) []string {
 	switch db.Engine {
 	case "mysql":
@@ -1103,13 +1130,14 @@ func (db *Database) UserNotificationCleanup() {
 		db.sqlite.UserNotificationCleanup()
 	}
 }
-func (db *Database) UserNotificationDismiss(id string) {
+func (db *Database) UserNotificationDismiss(id string, userAddress string, userBlockchain string) error {
 	switch db.Engine {
 	case "mysql":
-		db.mysql.UserNotificationDismiss(id)
+		return db.mysql.UserNotificationDismiss(id, userAddress, userBlockchain)
 	case "sqlite":
-		db.sqlite.UserNotificationDismiss(id)
+		return db.sqlite.UserNotificationDismiss(id, userAddress, userBlockchain)
 	}
+	return core.LogErrorReturn("Invalid DB engine selected")
 }
 func (db *Database) UserNotificationGet(userAddress string, userBlockchain string, limit int, offset int) []map[string]string {
 	switch db.Engine {
@@ -1180,12 +1208,12 @@ func (db *Database) SnapshotSetDefaults() {
 		}
 	}
 }
-func (db *Database) ExportSnapshots(exportPath string, blockchain string, headBlock uint64, tailBlock uint64) error {
+func (db *Database) ExportSnapshots(exportPath string, blockchain string) error {
 	switch db.Engine {
 	case "mysql":
-		return db.mysql.exportSnapshots(exportPath, blockchain, headBlock, tailBlock)
+		return db.mysql.exportSnapshots(exportPath, blockchain)
 	case "sqlite":
-		return db.sqlite.exportSnapshots(exportPath, blockchain, headBlock, tailBlock)
+		return db.sqlite.exportSnapshots(exportPath, blockchain)
 	default:
 		return core.LogErrorReturn("Invalid DB engine selected")
 	}

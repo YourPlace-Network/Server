@@ -100,9 +100,9 @@ import {CreateXcomCard} from "../components/xcomOEmbedCard";
                     }
                     feedOffset += posts.length;
                 }
-                posts = posts.filter(post => !loadedTxHashes.has(post.txHash));
+                posts = posts.filter(post => !loadedTxHashes.has(post.blockchain + ":" + post.txHash));
                 posts.forEach(post => {
-                    loadedTxHashes.add(post.txHash);
+                    loadedTxHashes.add(post.blockchain + ":" + post.txHash);
                     if (feedNewestTimestamp === null || post.timestamp > feedNewestTimestamp) {
                         feedNewestTimestamp = post.timestamp;
                     }

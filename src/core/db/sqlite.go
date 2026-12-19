@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -365,6 +366,11 @@ func (db *SQLite) ExportSnapshot(exportPath string) error {
 	if db.database == nil {
 		return core.LogDebugReturn("Database connection not initialized")
 	}
+	tx, err := db.database.BeginTx(context.Background(), &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
 	core.LogDebug("Exporting SQLite Snapshot to: " + exportPath)
 	// Tables to export
 	tables := []string{
@@ -421,7 +427,7 @@ func (db *SQLite) ExportSnapshot(exportPath string) error {
 	for _, table := range tables {
 		core.LogDebug("Exporting table: " + table)
 		// Get table schema - use parameterized query to prevent SQL injection
-		rows, err := db.runParamSQLSelect("SELECT sql FROM sqlite_master WHERE type='table' AND name=?", table)
+		rows, err := tx.Query("SELECT sql FROM sqlite_master WHERE type='table' AND name=?", table)
 		if err != nil {
 			return core.LogDebugReturn("Could not get table schema: " + err.Error())
 		}
@@ -449,7 +455,7 @@ func (db *SQLite) ExportSnapshot(exportPath string) error {
 			return core.LogDebugReturn("Could not write schema: " + err.Error())
 		}
 		// Get all data from the table - table name comes from predefined list so safe
-		dataRows, err := db.runParamSQLSelect("SELECT * FROM " + sanitizeSQLiteTableName(table))
+		dataRows, err := tx.Query("SELECT * FROM " + sanitizeSQLiteTableName(table))
 		if err != nil {
 			return core.LogDebugReturn("Could not get table data: " + err.Error())
 		}
@@ -504,7 +510,7 @@ func (db *SQLite) ExportSnapshot(exportPath string) error {
 			continue
 		}
 		// Get data again for second pass - table name comes from predefined list so safe
-		dataRows, err = db.runParamSQLSelect("SELECT * FROM " + sanitizeSQLiteTableName(table))
+		dataRows, err = tx.Query("SELECT * FROM " + sanitizeSQLiteTableName(table))
 		if err != nil {
 			return core.LogDebugReturn("Could not get table data (second pass): " + err.Error())
 		}
@@ -3309,14 +3315,11 @@ func (db *SQLite) GetPostAttachments(txHash string, blockchain string) [][]inter
 // --- Followers Feed --- //
 func (db *SQLite) GetFollowersFeed(followerAddress string, followerBlockchain string, limit int, offset int) []map[string]interface{} {
 	var posts []map[string]interface{}
-	queryFmt := `SELECT p.txHash, COALESCE(p.parentTxHash, '') as parentTxHash, p.timestamp, p.data, p.fromAddress, '%s' AS blockchain
-			  FROM onchain_%s_post p
-			  INNER JOIN onchain_%s_follow f ON p.fromAddress = f.followeeAddress AND f.followeeBlockchain = ?
-			  WHERE f.followerAddress = ? AND f.followerBlockchain = ? AND p.data IS NOT NULL
-			  ORDER BY p.timestamp DESC, p.txHash DESC
-			  LIMIT ? OFFSET ?`
-	query := fmt.Sprintf(queryFmt, followerBlockchain, followerBlockchain, followerBlockchain)
-	rows, err := db.runParamSQLSelect(query, followerBlockchain, followerAddress, followerBlockchain, limit, offset)
+	query, args := followersFeedQuery(followerAddress, followerBlockchain, limit, offset, false)
+	if query == "" {
+		return nil
+	}
+	rows, err := db.runParamSQLSelect(query, args...)
 	if err != nil {
 		core.LogDebug("Could not get followers feed from database: " + err.Error())
 		return nil
@@ -3406,11 +3409,9 @@ func (db *SQLite) UserNotificationCleanup() {
 		core.LogDebug("Could not clean up old user notification seen: " + err.Error())
 	}
 }
-func (db *SQLite) UserNotificationDismiss(id string) {
-	_, err := db.runParamSQLUpdate("UPDATE user_notifications SET dismissed = 1 WHERE id = ?", id)
-	if err != nil {
-		core.LogDebug("Could not dismiss user notification: " + err.Error())
-	}
+func (db *SQLite) UserNotificationDismiss(id string, userAddress string, userBlockchain string) error {
+	_, err := db.runParamSQLUpdate("UPDATE user_notifications SET dismissed = 1 WHERE id = ? AND userAddress = ? AND userBlockchain = ?", id, userAddress, userBlockchain)
+	return err
 }
 func (db *SQLite) UserNotificationGet(userAddress string, userBlockchain string, limit int, offset int) []map[string]string {
 	cutoff := core.TimestampMinusDays(core.GetTimestamp(), 30)
@@ -3508,9 +3509,21 @@ func (db *SQLite) OEmbedCacheSet(url string, data string) {
 }
 
 // --- Snapshot Functions --- //
-func (db *SQLite) exportSnapshots(exportDir string, blockchain string, headBlock uint64, tailBlock uint64) error { // Exports a compressed snapshot file with all data
+func (db *SQLite) exportSnapshots(exportDir string, blockchain string) error { // Exports a compressed snapshot file with all data
 	if db.database == nil {
 		return core.LogDebugReturn("Database connection not initialized")
+	}
+	if !slices.Contains(core.ValidNetworks, blockchain) {
+		return core.LogDebugReturn("Invalid snapshot blockchain")
+	}
+	tx, err := db.database.BeginTx(context.Background(), &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var headBlock, tailBlock uint64
+	if err = tx.QueryRow("SELECT headBlock, tailBlock FROM "+blockchain+"_indexer_jobs LIMIT 1").Scan(&headBlock, &tailBlock); err != nil {
+		return core.LogDebugReturn("Could not read snapshot block range: " + err.Error())
 	}
 	currentTime := core.GetTimestamp()
 	exportPath := filepath.Join(exportDir, blockchain+"-snapshot-complete.db.gz")
@@ -3559,21 +3572,10 @@ func (db *SQLite) exportSnapshots(exportDir string, blockchain string, headBlock
 	defer gzWriter.Close()
 	for _, table := range tables {
 		core.LogDebug("Exporting table: " + table)
-		rows, err := db.runParamSQLSelect("SELECT sql FROM sqlite_master WHERE type='table' AND name=?", table)
-		if err != nil {
-			return core.LogDebugReturn("Could not get table schema: " + err.Error())
-		}
 		var createStatement string
-		if rows.Next() {
-			err = rows.Scan(&createStatement)
-			if err != nil {
-				rows.Close()
-				return core.LogDebugReturn("Could not read table schema: " + err.Error())
-			}
-		}
-		rows.Close()
-		if createStatement == "" {
-			return core.LogDebugReturn("Table not found: " + table)
+		err = tx.QueryRow("SELECT sql FROM sqlite_master WHERE type='table' AND name=?", table).Scan(&createStatement)
+		if err != nil {
+			return core.LogDebugReturn("Could not read table schema: " + err.Error())
 		}
 		buffer.Reset()
 		err = binary.Write(&buffer, binary.LittleEndian, uint32(len(createStatement)))
@@ -3584,7 +3586,13 @@ func (db *SQLite) exportSnapshots(exportDir string, blockchain string, headBlock
 		if err != nil {
 			return core.LogDebugReturn("Could not write schema: " + err.Error())
 		}
-		dataRows, err := db.runParamSQLSelect("SELECT * FROM " + sanitizeSQLiteTableName(table))
+		tableName := sanitizeSQLiteTableName(table)
+		var rowCount uint32
+		err = tx.QueryRow("SELECT COUNT(*) FROM " + tableName).Scan(&rowCount)
+		if err != nil {
+			return core.LogDebugReturn("Could not count table rows: " + err.Error())
+		}
+		dataRows, err := tx.Query("SELECT * FROM " + tableName)
 		if err != nil {
 			return core.LogDebugReturn("Could not get table data: " + err.Error())
 		}
@@ -3610,30 +3618,10 @@ func (db *SQLite) exportSnapshots(exportDir string, blockchain string, headBlock
 				return core.LogDebugReturn("Could not write column name: " + err.Error())
 			}
 		}
-		rowCount := 0
-		for dataRows.Next() {
-			rowCount++
-		}
-		err = dataRows.Err()
+		err = binary.Write(&buffer, binary.LittleEndian, rowCount)
 		if err != nil {
 			dataRows.Close()
-			return core.LogDebugReturn("Could not read rows: " + err.Error())
-		}
-		dataRows.Close()
-		err = binary.Write(&buffer, binary.LittleEndian, uint32(rowCount))
-		if err != nil {
 			return core.LogDebugReturn("Could not write row count: " + err.Error())
-		}
-		if rowCount == 0 {
-			_, err = gzWriter.Write(buffer.Bytes())
-			if err != nil {
-				return core.LogDebugReturn("Could not write table buffer: " + err.Error())
-			}
-			continue
-		}
-		dataRows, err = db.runParamSQLSelect("SELECT * FROM " + sanitizeSQLiteTableName(table))
-		if err != nil {
-			return core.LogDebugReturn("Could not get table data (second pass): " + err.Error())
 		}
 		_, err = gzWriter.Write(buffer.Bytes())
 		if err != nil {
@@ -3717,7 +3705,7 @@ func (db *SQLite) exportSnapshots(exportDir string, blockchain string, headBlock
 		err = dataRows.Err()
 		if err != nil {
 			dataRows.Close()
-			return core.LogDebugReturn("Could not read rows (second pass): " + err.Error())
+			return core.LogDebugReturn("Could not read rows: " + err.Error())
 		}
 		dataRows.Close()
 		if buffer.Len() > 0 {

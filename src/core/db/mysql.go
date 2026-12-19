@@ -2987,14 +2987,11 @@ func (db *MySQL) GetPostAttachments(txHash string, blockchain string) [][]interf
 // --- Followers Feed --- //
 func (db *MySQL) GetFollowersFeed(followerAddress string, followerBlockchain string, limit int, offset int) []map[string]interface{} {
 	var posts []map[string]interface{}
-	queryFmt := `SELECT p.txHash, COALESCE(p.parentTxHash, '') as parentTxHash, p.timestamp, p.data, p.fromAddress, '%s' AS blockchain
-			  FROM onchain_%s_post p
-			  INNER JOIN onchain_%s_follow f ON p.fromAddress = f.followeeAddress AND f.followeeBlockchain = ?
-			  WHERE f.followerAddress = ? AND f.followerBlockchain = ? AND p.data IS NOT NULL
-			  ORDER BY p.timestamp DESC, p.txHash DESC
-			  LIMIT ? OFFSET ?`
-	query := fmt.Sprintf(queryFmt, followerBlockchain, followerBlockchain, followerBlockchain)
-	rows, err := db.runParamSQLSelect(query, followerBlockchain, followerAddress, followerBlockchain, limit, offset)
+	query, args := followersFeedQuery(followerAddress, followerBlockchain, limit, offset, true)
+	if query == "" {
+		return nil
+	}
+	rows, err := db.runParamSQLSelect(query, args...)
 	if err != nil {
 		core.LogDebug("Could not get followers feed from database: " + err.Error())
 		return nil
@@ -3084,11 +3081,9 @@ func (db *MySQL) UserNotificationCleanup() {
 		core.LogDebug("Could not clean up old user notification seen: " + err.Error())
 	}
 }
-func (db *MySQL) UserNotificationDismiss(id string) {
-	_, err := db.runParamSQLUpdate("UPDATE user_notifications SET dismissed = 1 WHERE id = ?", id)
-	if err != nil {
-		core.LogDebug("Could not dismiss user notification: " + err.Error())
-	}
+func (db *MySQL) UserNotificationDismiss(id string, userAddress string, userBlockchain string) error {
+	_, err := db.runParamSQLUpdate("UPDATE user_notifications SET dismissed = 1 WHERE id = ? AND userAddress = BINARY ? AND userBlockchain = ?", id, userAddress, userBlockchain)
+	return err
 }
 func (db *MySQL) UserNotificationGet(userAddress string, userBlockchain string, limit int, offset int) []map[string]string {
 	cutoff := core.TimestampMinusDays(core.GetTimestamp(), 30)
@@ -3186,7 +3181,7 @@ func (db *MySQL) OEmbedCacheSet(url string, data string) {
 }
 
 // --- Snapshot Functions --- //
-func (db *MySQL) exportSnapshots(exportDir string, blockchain string, headBlock uint64, tailBlock uint64) error {
+func (db *MySQL) exportSnapshots(exportDir string, blockchain string) error {
 	return core.LogDebugReturn("MySQL snapshot export not implemented - use mysqldump instead")
 }
 

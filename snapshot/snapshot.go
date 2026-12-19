@@ -109,15 +109,12 @@ func exportAlgorandSnapshot(database *db.Database, _blockchain *blockchain2.Bloc
 	algoSnapshotDir := filepath.Join(snapshotDir, "algorand")
 	host.DeleteAll(algoSnapshotDir)
 	host.CreateFolder(algoSnapshotDir)
-	uuid := database.IndexerGetJobUUID("algorand")
-	headBlock := database.IndexerGetHeadBlock(uuid)
-	tailBlock := database.IndexerGetTailBlock(uuid)
-	err := database.ExportSnapshots(algoSnapshotDir, "algorand", headBlock, tailBlock)
+	err := database.ExportSnapshots(algoSnapshotDir, "algorand")
 	if err != nil {
 		core.LogError("[Algo] Error exporting snapshots: " + err.Error())
 		return
 	}
-	handleS3Upload(algoSnapshotDir, "algorand", headBlock, tailBlock)
+	handleS3Upload(algoSnapshotDir, "algorand")
 	runtime.GC()
 }
 func exportBaseSnapshot(database *db.Database, _blockchain *blockchain2.Blockchain, snapshotDir string) {
@@ -131,15 +128,12 @@ func exportBaseSnapshot(database *db.Database, _blockchain *blockchain2.Blockcha
 	baseSnapshotDir := filepath.Join(snapshotDir, "base")
 	host.DeleteAll(baseSnapshotDir)
 	host.CreateFolder(baseSnapshotDir)
-	uuid := database.IndexerGetJobUUID("base")
-	headBlock := database.IndexerGetHeadBlock(uuid)
-	tailBlock := database.IndexerGetTailBlock(uuid)
-	err := database.ExportSnapshots(baseSnapshotDir, "base", headBlock, tailBlock)
+	err := database.ExportSnapshots(baseSnapshotDir, "base")
 	if err != nil {
 		core.LogError("[Base] Error exporting snapshots: " + err.Error())
 		return
 	}
-	handleS3Upload(baseSnapshotDir, "base", headBlock, tailBlock)
+	handleS3Upload(baseSnapshotDir, "base")
 	runtime.GC()
 }
 func getAlgorandIndexerProgress(database *db.Database, _blockchain *blockchain2.Blockchain) float64 {
@@ -192,7 +186,7 @@ func getBaseIndexerProgress(database *db.Database, _blockchain *blockchain2.Bloc
 	}
 	return progress
 }
-func handleS3Upload(snapshotDir string, blockchain string, headBlock uint64, tailBlock uint64) {
+func handleS3Upload(snapshotDir string, blockchain string) {
 	snapshotFiles, err := filepath.Glob(filepath.Join(snapshotDir, blockchain+"-snapshot-*.db.gz"))
 	if err != nil {
 		core.LogError("Error globbing snapshot files for S3 upload: " + err.Error())
