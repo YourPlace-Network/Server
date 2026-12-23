@@ -1,6 +1,9 @@
 @use "../global.scss";
 
 #settingsAccordion {
+  .accordion-header, .accordion-button {
+    border-radius: inherit;
+  }
   .accordion-button b {
     font-weight: 600;
   }
