@@ -6,7 +6,6 @@
         <header class="homeMasthead">
             <a href="/" class="homeWordmark" aria-label="YourPlace home"><img class="img-fluid" src="/static/image/yourplace-banner-alpha.svg" alt="YourPlace"></a>
             <p class="homeEyebrow">A distributed social network</p>
-            {{template "htmlMenu" .}}
         </header>
         <section class="homeIntro" aria-labelledby="homeTitle">
             <div class="homeTerminalBar"><span>yourplace / community</span></div>
@@ -92,6 +91,7 @@
             </section>
         </div>
     </main>
+    {{template "htmlMenu" .}}
     {{template "scrollTop" .}}
     {{template "addPost" .}}
     {{template "toast" .}}

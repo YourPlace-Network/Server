@@ -3,12 +3,11 @@
 
 #setupHeader {
   margin-top: 1em;
-  margin-bottom: 2em;
+  .pageHeader { padding: 0 0 24px; }
   text-align: center;
 }
 .imgBannerTitle {
-    height: 3em;
-    width: auto;
+  width: min(300px, 90%);
 }
 .img-store,
 .img-store:hover {
@@ -30,9 +29,6 @@
   border-bottom: 7px solid map.get(global.$colors, "success");
   border-right: 7px solid map.get(global.$colors, "success");
   display: none;
-}
-.setupButton {
-  border-radius: 1em !important;
 }
 #indexerConfirmBtn:hover,
 #directoryConfirmBtn:hover,

@@ -1,8 +1,9 @@
-@use "sass:map";
 @use "../global.scss";
 
-.col-sm-10 {
-    height: 100%;
+#topContainer {
+  width: min(880px, 100% - 32px);
+  margin: 24px auto 0;
+  flex: 1;
 }
 #welcomeNFT:not(.hidden) {
   display: flex;
@@ -12,94 +13,133 @@
   padding: 0.75rem 0;
   overflow-wrap: anywhere;
 }
-// -------- Profile Header -------- //
-#profileDiv {
-  position: relative;
-}
-#profileBlockchainLink {
-  display: inline-flex;
-  align-items: center;
-  margin-right: 0.25em;
-  position: static;
+.profileHeader {
+  @include global.panel;
+  --profile-gap: 20px;
+  padding: 0 var(--profile-gap) var(--profile-gap);
 }
 #profileBannerDiv {
-  height: 210px;
+  height: clamp(136px, 28vw, 232px);
+  margin-inline: calc(-1 * var(--profile-gap));
+  border-radius: 15px 15px 0 0;
   overflow: hidden;
 }
 #profileBanner {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center;
+}
+#profileDiv {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 16px;
+  align-items: center;
+  padding-top: 12px;
 }
 #profileAvatar {
-  width: 8em;
-  height: 8em;
-  margin: 1em;
+  grid-row: 1 / 3;
+  width: 112px;
+  height: 112px;
+  margin-top: -50px;
   position: relative;
-  z-index: 150;
-  top: -4.5em;
-  float: left;
   object-fit: contain;
-  background-color: var(--yp-tertiary);
-  border-radius: 1em;
-  border: 2px solid var(--yp-secondary);
-  pointer-events: auto;
-}
-#profileNavDiv {
-  height: 75px;
-  display: inline;
+  background: var(--yp-tertiary);
+  border-radius: 24px;
+  border: 4px solid var(--yp-secondary);
 }
 #nameDiv {
-  padding-top: 5px;
-  margin-bottom: -0.5em;
-  position: relative;
-  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
-#atSymbol {
-  display: inline;
-}
-#addressDiv {
-  min-width: 20em;
-  position: relative;
-  z-index: 100;
-}
-#addressLink {
-  color: var(--yp-text);
-  text-decoration: none;
-}
-#addressLink {
-  color: var(--yp-text);
-  text-decoration: none;
-}
-#addressLink:hover {
-  text-decoration: underline;
-}
-#rowAvatarUsername {
-  height: 4.5em;
-  z-index: 20;
+#profileNameDiv {
+  min-width: 0;
+  flex: 1;
 }
 #profileName {
-  font-weight: bold;
-  font-size-adjust: 1;
-  padding-bottom: 10px;
-  margin-top: 10px;
-  display: inline-block;
-  max-width: 20em;
+  max-width: 100%;
+  font-weight: 650;
+  letter-spacing: -.025em;
+  font-size: clamp(1.2rem, 3vw, 1.6rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+#profileEditBtn, #followBtn {
+  display: none;
+  order: 1;
+  min-height: 40px;
+  padding-inline: 16px;
+  flex: none;
+}
+#addressDiv {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .875rem;
+  color: var(--yp-muted);
+}
+#profileBlockchainLink {
+  position: static;
+}
+#profileAddressLink {
+  min-width: 0;
+  text-decoration: none;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#rowDescription {
-  z-index: 20;
-  height: 2.5em;
-  margin-top: 0.5em;
+#atSymbol {
+  display: inline;
 }
-#rowMusic {
-  margin-top: 0.5em;
-  &.hidden {
-    display: none;
-  }
+#profileAddressCopy {
+  padding: 4px;
+}
+#profileDescription:not(:empty) {
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+#profileMeta {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: .875rem;
+  color: var(--yp-muted);
+}
+.metaPair:not(.hidden) {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+.iconMeta {
+  color: var(--yp-quaternary);
+}
+#profileStatsDiv {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  border-top: 1px solid var(--yp-primary);
+  margin-top: 16px;
+  padding-top: 16px;
+  text-align: center;
+}
+.stat {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 6px;
+  overflow-wrap: anywhere;
+}
+.statNum {
+  font-weight: 650;
+}
+.statLabel {
+  color: var(--yp-muted);
+}
+#rowMusic:not(.hidden):has(#musicEmbed:not(:empty), #spotifyConnectPill:not(.hidden)) {
+  margin-top: 16px;
 }
 #musicEmbed {
   iframe {
@@ -116,206 +156,60 @@ body.landingProfilePreview {
     pointer-events: none;
   }
 }
-#profileNameDomain {
-  font-weight: normal;
-  font-size-adjust: 0.4;
-  display: inline;
-}
-#profileEditBtn, #followBtn {
-  display: none;
-  float: right;
-  position: relative;
-  margin-top: 1em;
-  margin-right: 1em;
-  width: 6em;
-  height: 2.2em;
-  padding: 0;
-  z-index: 100;
-}
-#editImg {
-  height: 20px;
-  width: 20px;
-  padding-right: 5px;
-  margin-bottom: 4px;
-}
-#profileAddress {
-  margin-left: -3px;
-}
-#profileAddress:hover {
-  text-decoration: underline;
-}
-#profileAddressLink {
-  text-decoration: none;
-}
-#profileAddressCopy {
-  padding-left: 5px;
-  font-size: 11px;
-  transition: transform 0.1s ease;
-  position: relative;
-}
-#profileDescription {
-  position: relative;
-  top: -7.5em;
-  padding-top: 8em;
-  padding-left: 1em;
-  font-size: 1.1em;
-}
-#profileMeta {
-  z-index: 20;
-  width: 100%;
-  position: relative;
-}
-.metaPair {
-  min-width: 5em;
-  display: flex;
-  align-items: center;
-  flex-wrap: nowrap;
-}
-#profileLink {
-  color: var(--yp-text);
-  text-decoration: none;
-}
-#profileWebsite {
-  color: var(--yp-text);
-}
-#profileWebsite:hover {
-    text-decoration: underline;
-}
-#profileLink:hover {
-  text-decoration: underline;
-  cursor: pointer;
-}
-#rowMeta {
-    padding-top: 0.5em;
-}
-.iconMeta {
-  position: relative;
-  filter: brightness(70%);
-  float: left;
-  padding-left: 15px;
-  padding-right: 4px;
-}
-.metaText {
-  position: relative;
-  filter: brightness(70%);
-  float: left;
-}
-#rowStats {
-    padding-top: 0.8em;
-}
-.stat {
-  width: 25%;
-  min-width: 75px;
-  display: flex;
-}
-.stat1 {
-  padding-left: 20px;
-}
-.statNum {
-  padding-right: 5px;
-  font-weight: bold;
-}
-.statLabel {
-  filter: brightness(70%);
-}
-#profileStatsDiv {
-  position: relative;
-  width: 100%;
-}
-#rowButtons {
-    padding: 1em 0 1em 0;
-}
-#rowFilesActions {
-  padding-bottom: 1em;
-}
 #profileButtonsDiv {
-  float: left;
+  margin: 16px 0;
   width: 100%;
-  z-index: 20;
-  position: relative;
-  padding-left: 20px;
+  .navBtn {
+    min-width: 0;
+    overflow: hidden;
+    min-height: 44px;
+    i {
+      margin-right: 6px;
+    }
+  }
+  &.iconOnly {
+    .navBtn {
+      flex: 1;
+      font-size: 1.1rem;
+      i {
+        margin: 0;
+      }
+    }
+    .navBtnTxt {
+      display: none;
+    }
+  }
 }
 #profileFilesActionsDiv {
-  align-items: center;
   display: flex;
-  gap: 0.75rem;
-  justify-content: flex-start;
-  padding-left: 20px;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
 }
 #manageFilesBtn {
-  margin-left: 5px;
   white-space: nowrap;
-}
-#manageFilesBtn i.bi {
-  padding-right: 0.4em;
-}
-#addFilesButton {
-  background: var(--yp-quaternary);
-  border-radius: 4em;
-  bottom: .5em;
-  height: 3.7em;
-  position: fixed;
-  right: .5em;
-  width: 3.7em;
-}
-.addFilesIcon {
-  color: map.get(global.$colors, "tertiary");
-  font-size: 1.5em;
-  font-weight: 900;
-  -webkit-text-stroke: 0.04em currentColor;
+  i {
+    margin-right: 6px;
+  }
 }
 #profileFilesSearch {
-  background-color: transparent;
-  border-color: var(--yp-text);
+  background: var(--yp-tertiary);
+  border-color: var(--yp-primary);
+  border-radius: 24px;
   color: var(--yp-text);
   margin-left: auto;
   max-width: 20rem;
-}
-#profileFilesSearch::placeholder {
-  opacity: 0.8;
-}
-.navBtn {
-  height: 2.33em;
-  margin-left: 5px;
-  margin-right: 5px;
-  white-space: nowrap;
-  overflow: hidden;
-  &.active {
-    box-shadow: inset 2px 2px 4px rgba(0, 0, 0, 0.3);
-    transform: translateY(1px);
-    background-color: var(--yp-quaternary);
-    color: var(--yp-primary);
-    opacity: 0.6;
-  }
-}
-#profileButtonsDiv.iconOnly {
-  .navBtnTxt {
-    display: none;
-  }
-  .navBtn.btn i.bi {
-    padding-right: 0;
+  &::placeholder {
+    color: var(--yp-muted);
   }
 }
 #mintNFTButton {
   display: none;
-  width: 3.7em;
-  height: 3.7em;
-  position: fixed;
-  bottom: .5em;
-  right: .5em;
-  background: var(--yp-quaternary);
-  border-radius: 4em;
 }
-.mintNFTIcon {
-  font-size: 1.5em;
-  color: map.get(global.$colors, "tertiary");
-}
-// -------Profile Posts ------- //
 #contentDiv {
-  width: 100%;
-  display: flow-root;
-  position: relative;
-  z-index: 20;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
 }
 .pinnedPost {
   display: none;
@@ -376,128 +270,47 @@ input[type="file"] {
   object-fit: fill;
   object-position: center;
 }
-// --------- Lower Screen Width Styles ---------- //
-@media(max-width: 800px) {
-  #profileName {
-    max-width: 16em;
+@media (max-width: 704px) {
+  #topContainer {
+    margin-top: 12px;
   }
-  #profileEditBtn {
-    margin-top: -50px;
+  .profileHeader {
+    --profile-gap: 14px;
   }
-  #followBtn {
-    margin-top: -50px;
+  #profileDiv {
+    column-gap: 10px;
   }
-}
-@media(max-width: 704px) {
-  #mintNFTButton {
-    width: 2.8em;
-    height: 2.8em;
-    border: 2px solid map.get(global.$colors, "tertiary");
-    z-index: 1000;
+  #profileAvatar {
+    width: 76px;
+    height: 76px;
+    border-radius: 18px;
   }
-  .mintNFTIcon {
-    font-size: 1.2em;
-  }
-  #profileName {
-    max-width: calc(100vw - 18em);
-  }
-  #rowDescription {
-    height: auto;
-    min-height: 0;
-  }
-  #profileDescription {
-    overflow-wrap: anywhere;
-    padding-top: 0.5em;
-    position: static;
-    top: 0;
-    word-break: break-word;
-  }
-  #profileMeta,
-  #profileStatsDiv {
-    gap: 0.5em 1em;
-    flex-wrap: wrap;
-  }
-  #profileStatsDiv {
-    justify-content: flex-start;
-    padding-left: 1em;
-  }
-  .iconMeta,
-  .metaText {
-    float: none;
-  }
-  .metaPair {
-    flex: 1 1 12em;
-    max-width: 100%;
-    min-width: 0;
-  }
-  .metaText {
-    overflow-wrap: anywhere;
-  }
-  .stat {
-    flex: 0 1 calc(50% - 1em);
-    min-width: 7em;
-    max-width: 8.5em;
-    width: auto;
-  }
-  .stat1 {
-    padding-left: 0;
-  }
-}
-@media(max-width: 600px) {
-  #bannerImg {
-    width: 100%;
-  }
-  #editImg, #editImg {
+  #profileEditBtn, #followBtn {
+    width: 40px;
     padding: 0;
   }
   #editBtnLabel, #followBtnLabel {
-    display: none;
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
   }
-}
-@media(max-width: 575px) {
-  .navBtn {
-    margin-bottom: 0.5em;
+  #addressDiv {
+    gap: 4px;
+    font-size: .8125rem;
   }
-  #rowFilesActions {
-    padding-top: 0.25em;
+  .stat {
+    flex-direction: column;
+  }
+  .statLabel {
+    font-size: .8125rem;
   }
   #profileFilesActionsDiv {
     align-items: stretch;
     flex-direction: column;
-    padding-right: 20px;
-  }
-  #manageFilesBtn {
-    margin-right: 5px;
   }
   #profileFilesSearch {
-    margin-left: 5px;
     max-width: none;
-    width: auto;
-  }
-  #addFilesButton {
-    border: 2px solid map.get(global.$colors, "tertiary");
-    height: 2.8em;
-    width: 2.8em;
-    z-index: 1000;
-  }
-  .addFilesIcon {
-    font-size: 1.2em;
-  }
-  #profileName {
-    max-width: calc(100vw - 13em);
-  }
-}
-@media(max-width: 420px) {
-  #profileAvatar {
-    width: 6em;
-    height: 6em;
-    margin: 0.5em;
-    top: -3em;
-  }
-  .metaPair {
-    flex-basis: 100%;
-  }
-  #profileName {
-    max-width: calc(100vw - 10em);
   }
 }

@@ -1,13 +1,13 @@
-@use "sass:map";
 @use "../global.scss";
 
 #filesPage {
   color: var(--yp-text);
-  padding-top: 1.5rem;
+  max-width: 1440px;
+  padding-top: var(--corner-clearance);
 }
 
 .filesHeader {
-  align-items: flex-start;
+  align-items: center;
   display: flex;
   gap: 1rem;
   justify-content: space-between;
@@ -33,6 +33,9 @@
 }
 
 .filesTitle {
+  font-size: 1.65rem;
+  letter-spacing: -.025em;
+  font-weight: 650;
   color: var(--yp-text);
   margin: 0;
 }
@@ -44,13 +47,15 @@
 }
 
 .filesControls #filesSearch {
-  min-width: 20rem;
+  width: min(100%, 22rem);
+  border-radius: 24px;
+  padding: 10px 16px;
 }
 
 #modalFileRename .form-control,
 #modalFileRename .input-group-text {
-  background-color: transparent;
-  border-color: var(--yp-text);
+  background-color: var(--yp-tertiary);
+  border-color: var(--yp-primary);
   color: var(--yp-text);
 }
 
@@ -133,8 +138,8 @@ a.filesInfoValue {
 
 #filesPage .form-select,
 #filesPage .form-control {
-  background-color: transparent;
-  border-color: var(--yp-text);
+  background-color: var(--yp-tertiary);
+  border-color: var(--yp-primary);
 }
 
 #filesPage .form-select option {
@@ -145,7 +150,8 @@ a.filesInfoValue {
 #filesPage .table {
   --bs-table-color: var(--yp-text);
   --bs-table-bg: transparent;
-  --bs-table-border-color: var(--yp-text);
+  --bs-table-border-color: var(--yp-primary);
+  margin: 0;
   --bs-table-hover-color: var(--yp-text);
   font-size: 0.86rem;
   min-width: 100%;
@@ -160,8 +166,7 @@ a.filesInfoValue {
 #filesPage th,
 #filesPage td {
   line-height: 1.15;
-  padding-bottom: 0.4rem;
-  padding-top: 0.4rem;
+  padding-block: 12px;
   vertical-align: middle;
   white-space: nowrap;
 }
@@ -170,26 +175,8 @@ a.filesInfoValue {
   user-select: none;
 }
 
-#addFilesButton {
-  width: 3.7em;
-  height: 3.7em;
-  position: fixed;
-  bottom: .5em;
-  right: .5em;
-  background: var(--yp-quaternary);
-  border-radius: 4em;
-}
-
-.addFilesIcon {
-  font-size: 1.5em;
-  color: map.get(global.$colors, "tertiary");
-  font-weight: 900;
-  -webkit-text-stroke: 0.04em currentColor;
-}
-
 .filesTableWrap {
-  background: rgba(0, 0, 0, 0.12);
-  border-radius: 1rem;
+  @include global.panel;
   isolation: isolate;
   overflow-x: auto;
   overflow-y: visible;
@@ -365,17 +352,6 @@ a.filesInfoValue {
 }
 
 @media (max-width: 704px) {
-  #addFilesButton {
-    width: 2.8em;
-    height: 2.8em;
-    border: 2px solid map.get(global.$colors, "tertiary");
-    z-index: 1000;
-  }
-
-  .addFilesIcon {
-    font-size: 1.2em;
-  }
-
   .filesHeader {
     align-items: stretch;
     flex-direction: column;
@@ -396,7 +372,7 @@ a.filesInfoValue {
   }
 
   .filesControls #filesSearch {
-    min-width: 0;
+    width: 100%;
   }
 
   .filesActionCell {

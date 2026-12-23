@@ -1,122 +1,68 @@
-@use "sass:map";
 @use "../global.scss";
 
-#htmlMenu {
-  position: fixed;
-  top: 1rem;
-  right: 1rem;
-  height: 3.7rem;
-  width: 3.7rem;
-  background: var(--yp-quaternary);
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-}
-.hamburger-icon {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  width: 2.2rem;
-  height: 2.5rem;
-  padding: 0.3rem 0;
-}
-.hamburger-line {
-  display: block;
-  width: 100%;
-  flex: 0 0 0.25rem;
-  background-color: map.get(global.$colors, "tertiary");
-  border-radius: 0.1rem;
-  transition: all 0.3s ease;
+#htmlMenu i {
+  font-size: 28px;
 }
 #htmlMenuOffcanvas {
-  --menu-avatar-size: 4.6875rem;
-  --menu-edge-gap: 0.75rem;
-  --menu-item-font-size: 1.5rem;
-  --menu-login-margin-left: 2.5rem;
-  --bs-offcanvas-width: min(clamp(15rem, 64vw, 16rem), calc(100vw - var(--menu-edge-gap)));
-  font-size: 1rem;
-  max-width: var(--bs-offcanvas-width);
-  min-width: 0;
-  width: var(--bs-offcanvas-width);
-  overflow-y: hidden;
+  --bs-offcanvas-width: min(304px, 100vw - 48px);
+  --bs-offcanvas-bg: var(--yp-tertiary);
+  --bs-offcanvas-color: var(--yp-text);
+  --bs-offcanvas-border-color: var(--yp-primary);
+  border-radius: 20px 0 0 20px;
 }
 #menuOffcanvasHeader {
-  width: 100%;
+  gap: 16px;
+  padding: 20px 16px;
+  border-bottom: 1px solid var(--yp-primary);
 }
 #menuAvatar {
-  position: relative;
-  width: var(--menu-avatar-size);
-  height: var(--menu-avatar-size);
-  border-radius: 0.7rem;
-}
-#menuTitle {
-  position: relative;
-  justify-content: center;
-}
-.offcanvas-body {
-  width: 100%;
-  flex-direction: column;
-  flex-wrap: wrap;
-}
-#menuBody {
-  padding-left: 0.8rem;
-  flex-grow: 1;
-  display: flex;
-  flex-direction: column;
-}
-.menuItemDiv {
-  display: block;
-  width: 100%;
-  min-width: 80%;
-  min-height: 2.5rem;
-  padding-left: 0.3rem;
-  font-size: var(--menu-item-font-size);
-  line-height: 1.35;
-}
-.menuItemA,
-.menuItemA:hover,
-.menuItemA:active,
-.menuItemA:visited {
-  text-decoration: none;
-  color: map.get(global.$colors, "text");
+  width: 52px;
+  height: 52px;
+  object-fit: cover;
+  border-radius: 14px;
 }
 #menuLoginBtn {
-  position: relative;
-  margin-left: var(--menu-login-margin-left);
-  height: 2.5rem;
-  width: 5rem;
+  min-height: 40px;
+  min-width: 88px;
 }
-@media (max-width: 704px) {
-  #htmlMenuOffcanvas {
-    --menu-avatar-size: 3.75rem;
-    --menu-edge-gap: 0.5rem;
-    --menu-item-font-size: 1.35rem;
-    --menu-login-margin-left: 1.25rem;
+.menuClose {
+  margin-right: auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--yp-primary);
+  color: var(--yp-muted);
+  background: transparent;
+}
+#menuBody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 12px;
+}
+.menuItemA {
+  border-radius: 12px;
+  &, &:visited, &:active, &:hover {
+    text-decoration: none;
+    color: var(--yp-text);
   }
-  #htmlMenu {
-    width: 2.8rem;
-    height: 2.8rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-  }
-  .hamburger-icon {
-    width: 1.6rem;
-    height: 1.8rem;
-    padding: 0.2rem 0;
+  &[aria-current] {
+    background: var(--yp-secondary);
+    box-shadow: inset 3px 0 var(--yp-quaternary);
   }
 }
-@media (max-width: 576px) {
-  #htmlMenuOffcanvas {
-    --menu-item-font-size: 1.25rem;
-  }
-  .menuItemDiv {
-    min-height: 2.3rem;
-  }
-  .menuMentalText {
-    display: none;
+.menuClose:hover, .menuItemA:hover {
+  background: var(--yp-primary);
+}
+.menuItemDiv {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  font-weight: 550;
+  i {
+    font-size: 1.2rem;
+    line-height: 1;
+    color: var(--yp-quaternary);
   }
 }

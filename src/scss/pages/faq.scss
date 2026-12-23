@@ -1,12 +1,13 @@
-@use "sass:map";
 @use "../global.scss";
 
 #accordionFAQ {
-  margin-top: 1.5em;
+  .accordion-button {
+    gap: 12px;
+  }
+  .accordion-body {
+    line-height: 1.65;
+  }
 }
 .fossList {
   padding-top: 15px;
-}
-button.accordion-button {
-  border-radius: 1em !important;
 }

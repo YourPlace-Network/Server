@@ -1,13 +1,12 @@
-@use "sass:map";
 @use "../global";
 
 #notificationsHeader {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 1rem;
   justify-content: space-between;
   margin-bottom: 1em;
-  margin-top: 1.5em;
+  margin-top: var(--corner-clearance);
 }
 
 .notificationsTitleWrap {
@@ -29,6 +28,8 @@
 }
 
 .notificationsTitleWrap .pageHeader {
+  max-width: none;
+  padding: 0;
   margin: 0;
 }
 
@@ -36,17 +37,19 @@
   height: 2.5em;
 }
 
-#notificationsDiv {
-  border: 1px solid var(--yp-secondary);
-  border-radius: 0.5em;
-  overflow: hidden;
+#row1 > .col-sm-10 {
+  max-width: 736px;
+  margin-inline: auto;
 }
-
+#notificationsDiv {
+  display: grid;
+  gap: 12px;
+}
 .notificationsEmptyText {
+  @include global.panel;
+  padding: 32px 16px;
   text-align: center;
-  opacity: 0.6;
-  margin-top: 2em;
-  font-size: 1.1em;
+  color: var(--yp-muted);
 }
 
 @media only screen and (max-width: 704px) {

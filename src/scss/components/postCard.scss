@@ -3,20 +3,23 @@
 @use "../tinymce";
 
 .postCardAuthorLink {
-    color: var(--yp-text);
+  color: var(--yp-text);
+  font-weight: 600;
+  max-width: 100%;
 }
 .postCardAuthor {
   margin-right: 0.5em;
   display: inline-block;
-  max-width: 20em;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   vertical-align: bottom;
 }
 .postCardDate {
-  font-size: .65em;
-  opacity: 0.8;
+  grid-column: 1;
+  color: var(--yp-muted);
+  font-size: .8125rem;
 }
 .postCardText {
   text-align: justify;
@@ -24,13 +27,17 @@
   margin-top: 1.7em;
 }
 .postCard {
+  @include global.panel;
   position: relative;
   width: 100%;
-  padding: 0.5em;
+  min-width: 0;
+  padding: 20px;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  border: 2px solid var(--yp-secondary);
+  video {
+    border-radius: 12px;
+  }
 }
 .postCardClickable {
   cursor: pointer;
@@ -38,19 +45,19 @@
 .postCardAvatar {
   position: relative;
   padding: 0;
-  margin: 0 1em 0.5em 0.1em;
-  width: 4em;
-  height: 4em;
+  margin: 0 12px 0 0;
+  width: 44px;
+  height: 44px;
   object-fit: cover;
-  border-radius: 0.6em;
+  border-radius: 12px;
   flex-shrink: 0;
 }
 .postCardHeaderDiv {
   flex: 1;
   min-width: 0;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  flex-wrap: wrap;
 }
 .postCardHeader {
   position: relative;
@@ -75,9 +82,9 @@
   overflow-wrap: anywhere;
   position: relative;
   width: 100%;
-  padding-left: 5em;
-  transform: translateY(-2.2em);
-  margin-bottom: -2.2em;
+  margin-top: 12px;
+  line-height: 1.55;
+  text-align: left;
   word-break: break-word;
   &.clickable {
     cursor: pointer;
@@ -93,13 +100,12 @@
   width: auto;
   height: auto;
   max-height: 30rem;
-  border-radius: 0.5em;
+  border-radius: 12px;
   margin: 0.5em 0;
 }
 .postCardEllipsesDiv {
-  margin-left: auto;
-  margin-top: -0.5em;
-  margin-right: -0.5em;
+  grid-column: 2;
+  grid-row: 1 / 3;
 }
 ul.ellipsesMenu .postCardEllipsesLink {
     color: var(--yp-text) !important;
@@ -107,18 +113,11 @@ ul.ellipsesMenu .postCardEllipsesLink {
         text-decoration: underline !important;
     }
 }
-.navBtn.btn i.bi {
-  padding-right: .4em;
-}
 button.ellipsesBtn.btn.btn-secondary {
   background-color: var(--yp-tertiary) !important;
-  border: none !important;
-  border-bottom: 1px solid var(--yp-secondary) !important;
-  border-left: 1px solid var(--yp-secondary) !important;
-  border-radius: 0 0 0 0.4em;
+  border-radius: 12px;
   i {
-    color: var(--yp-secondary);
-    opacity: 1;
+    color: var(--yp-muted);
   }
 }
 ul.ellipsesMenu {
@@ -131,7 +130,7 @@ ul.ellipsesMenu {
 }
 .postCardAttachmentDiv {
   width: 100%;
-  padding: 1em 5em 1em 5.5em;
+  padding: 8px 0;
 }
 .postCardAttachmentImage {
   object-fit: cover;
@@ -147,6 +146,7 @@ ul.ellipsesMenu {
   width: 100%;
 }
 .postCardEmbeddedImage {
+  border-radius: 12px;
   padding: 0 0 1em 0;
   max-width: 100%;
   height: auto;
@@ -156,7 +156,7 @@ ul.ellipsesMenu {
   max-width: 100%;
   height: auto;
   max-height: 30em;
-  border-radius: 0.5em;
+  border-radius: 12px;
   margin: 0.5em 0;
 }
 .postCardEmbeddedIframe {
@@ -250,7 +250,7 @@ ul.ellipsesMenu {
   display: flex;
   align-items: center;
   gap: 0.3em;
-  color: #6c757d;
+  color: var(--yp-muted);
   cursor: pointer;
   transition: color 0.2s ease;
   &:hover {
@@ -362,7 +362,7 @@ ul.ellipsesMenu {
   max-width: min(100%, 22rem);
   height: auto;
   max-height: 18rem;
-  border-radius: 0.5em;
+  border-radius: 12px;
   margin: 0.5em 0;
 }
 .commentEmbeds {
@@ -634,17 +634,6 @@ ul.ellipsesMenu {
     }
   }
 }
-#postPageContainer {
-  padding: 1em 0;
-}
-#commentsSection {
-  margin-top: 1em;
-  padding-top: 1em;
-  border-top: 1px solid var(--yp-secondary);
-}
-#commentsHeader {
-  margin-bottom: 1em;
-}
 .addCommentUIContainer {
   padding: 0 1em 1em 0.5em;
 }
@@ -716,48 +705,19 @@ ul.ellipsesMenu {
   gap: 1em;
   font-size: 0.85em;
 }
-@media(max-width: 800px) {
-  .postCardAuthor {
-    max-width: 16em;
-  }
-}
 @media(max-width: 704px) {
-  .postCardAvatar {
-    margin: 0 0.5em 0.5em 0.1em;
-    width: 2.2em;
-    height: 2.2em;
-  }
-  .postCardTextDiv {
-    padding-left: 2.8em;
-    transform: translateY(-0.4em);
-    margin-bottom: -0.4em;
-  }
-  .postCardAttachmentDiv {
-    padding-left: 3.3em;
-  }
-}
-@media(max-width: 600px) {
-  .postCardAuthor {
-    max-width: 12em;
+  .postCard {
+    padding: 16px;
   }
   .postControlsBar {
     margin-left: 0;
     gap: 1em;
+    flex-wrap: wrap;
   }
   .commentThread {
     margin-left: 0;
   }
   .commentThreadPreview {
     padding-left: 0.25em;
-  }
-}
-@media(max-width: 500px) {
-  .postCardAuthor {
-    max-width: 9em;
-  }
-}
-@media(max-width: 400px) {
-  .postCardAuthor {
-    max-width: 6em;
   }
 }

@@ -78,6 +78,12 @@ body {
   flex-direction: column;
   min-height: 100vh;
   overflow-y: scroll;
+  --yp-muted: color-mix(in srgb, var(--yp-text) 84%, var(--yp-secondary));
+  --corner-size: 48px;
+  --corner-gap: 16px;
+  --corner-clearance: calc(var(--corner-size) + 2 * var(--corner-gap));
+  background-image: radial-gradient(ellipse 46rem 22rem at 50% 0, color-mix(in srgb, var(--yp-quaternary) 12%, transparent), transparent);
+  font-family: system-ui, sans-serif;
   padding-right: 0 !important;
 }
 #topContainer a {
@@ -103,6 +109,12 @@ footer a:hover {
   border-color: var(--yp-quaternary) !important;
   filter: brightness(1.1);
 }
+.modal {
+  --bs-modal-border-color: var(--yp-primary);
+  --bs-modal-border-radius: 16px;
+  --bs-modal-header-border-color: var(--yp-primary);
+  --bs-modal-footer-border-color: var(--yp-primary);
+}
 .modal-content {
   background-color: var(--yp-tertiary) !important;
 }
@@ -115,6 +127,8 @@ footer a:hover {
   flex: 1 0 auto;
 }
 .btn {
+  --bs-btn-border-radius: 12px;
+  font-weight: 550;
   color: map.get($colors, "text");
   @include button-variant(
                   map.get($colors, "quaternary"),
@@ -187,19 +201,206 @@ a {
   color: #888888;
   user-select: none;
 }
+@mixin panel {
+  background: var(--yp-secondary);
+  border: 1px solid var(--yp-primary);
+  border-radius: 16px;
+}
+.pageTabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  width: fit-content;
+  max-width: 100%;
+  background: var(--yp-secondary);
+  border-radius: 12px;
+  margin-bottom: 16px;
+  button {
+    background: transparent;
+    border: 0;
+    flex: auto;
+    font-size: .8125rem;
+    font-weight: 550;
+    white-space: nowrap;
+    padding: 8px clamp(6px, .75vw, 10px);
+    border-radius: 9px;
+    color: var(--yp-muted);
+    &:disabled {
+      opacity: .5;
+    }
+    &:enabled:hover {
+      background: var(--yp-primary);
+      color: var(--yp-text);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--yp-quaternary);
+    }
+    &.active {
+      background: var(--yp-tertiary);
+      color: var(--yp-text);
+      box-shadow: inset 0 -2px var(--yp-quaternary);
+    }
+  }
+}
+.pageAccordion {
+  margin: 0 auto;
+  max-width: 880px;
+  overflow-wrap: anywhere;
+  .accordion-item {
+    @include panel;
+    margin-bottom: 12px;
+    scroll-margin-top: var(--corner-clearance);
+  }
+  .accordion-item .accordion-button {
+    background: transparent;
+    color: var(--yp-text);
+    font-weight: 600;
+    min-height: 56px;
+    border-radius: 16px;
+    box-shadow: none;
+    i {
+      color: var(--yp-quaternary);
+    }
+    &::after {
+      background: none;
+      width: 10px;
+      height: 10px;
+      border-right: 2px solid currentColor;
+      border-bottom: 2px solid currentColor;
+      transform: rotate(45deg);
+      margin-right: 4px;
+      margin-left: auto;
+    }
+    &:hover {
+      background: var(--yp-primary);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--yp-quaternary);
+      outline-offset: -2px;
+    }
+    &:not(.collapsed)::after {
+      transform: rotate(225deg);
+      color: var(--yp-quaternary);
+    }
+  }
+  .accordion-item:has(> .accordion-header .accordion-button:not(.collapsed)) {
+    border-color: var(--yp-quaternary);
+  }
+  .accordion-body {
+    color: var(--yp-muted);
+    padding-top: 8px;
+  }
+  .accordion .accordion-item {
+    background: var(--yp-tertiary);
+    margin-bottom: 8px;
+  }
+  .accordion .accordion-button {
+    min-height: 48px;
+    padding: 12px 16px;
+  }
+}
+.pageAccordion, .modal-body {
+  .form-control, .form-select, .input-group-text {
+    color: var(--yp-text);
+    background-color: var(--yp-tertiary);
+    border-color: var(--yp-primary);
+    --bs-border-radius: 10px;
+    &::placeholder {
+      color: var(--yp-muted);
+    }
+    &:focus {
+      border-color: var(--yp-quaternary);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--yp-quaternary) 20%, transparent);
+    }
+  }
+}
 .pageHeader {
   text-align: center;
-  margin-top: 1em;
+  margin: 0 auto;
+  padding: 28px var(--corner-clearance) 24px;
+  font-weight: 650;
+  font-size: clamp(1.4rem, 3vw, 1.85rem);
+  letter-spacing: -.025em;
+  i {
+    margin-right: 10px;
+    color: var(--yp-quaternary);
+  }
+}
+.cornerButton.hidden {
+  display: none;
+}
+.cornerButton {
+  position: fixed;
+  z-index: 1000;
+  width: var(--corner-size);
+  height: var(--corner-size);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--yp-quaternary);
+  box-shadow: 0 4px 20px rgba(var(--bs-black-rgb), .25);
+  line-height: 1;
+  text-align: center;
+  transition: filter .18s;
+  > i {
+    display: block;
+    font-size: 22px;
+    color: $tertiary;
+    &::before {
+      display: block;
+    }
+  }
+  &:hover {
+    filter: brightness(1.1);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--yp-text);
+    outline-offset: 3px;
+  }
+}
+#htmlMenu, #notificationBell {
+  top: max(var(--corner-gap), env(safe-area-inset-top));
+}
+#addPostButton, #addFilesButton, #mintNFTButton, #scrollTop {
+  bottom: max(var(--corner-gap), env(safe-area-inset-bottom));
+}
+#htmlMenu, #addPostButton, #addFilesButton, #mintNFTButton {
+  right: max(var(--corner-gap), env(safe-area-inset-right));
+}
+#notificationBell, #scrollTop {
+  left: max(var(--corner-gap), env(safe-area-inset-left));
+}
+@media (max-width: 704px) {
+  body {
+    --corner-gap: 12px;
+  }
+  .pageAccordion, .pageAccordion .accordion {
+    --bs-accordion-btn-padding-x: 14px;
+    --bs-accordion-body-padding-x: 12px;
+  }
+  .pageHeader {
+    padding: 24px 0;
+    max-width: calc(100vw - 2 * var(--corner-clearance));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cornerButton {
+    transition: none;
+  }
 }
 #footerText {
   text-align: center;
-  color: map.get($colors, "text");
+  color: var(--yp-muted);
   font-size: 12px;
 }
 footer {
   flex-shrink: 0;
   margin-top: 3em;
-  margin-bottom: 1em;
+  margin-bottom: var(--corner-clearance);
+  padding: 0 16px;
   width: 100%;
   text-align: center;
   font-size: 0.8em;

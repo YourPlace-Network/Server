@@ -6,10 +6,9 @@
 {{template "toast" .}}
     <div class="container-fluid">
         <div class="row">
-            <div class="col-1"></div>
-            <div class="col-10 centerColumn">
-                <h2 class="pageHeader">⚙️ Settings</h2>
-                <div class="accordion accordion-flush" id="settingsAccordion"> <!-- Settings Accordion -->
+            <div class="col-12 centerColumn">
+                <h2 class="pageHeader"><i class="bi bi-gear" aria-hidden="true"></i>Settings</h2>
+                <div class="accordion pageAccordion" id="settingsAccordion"> <!-- Settings Accordion -->
                     <!-- URL # shortcuts: #wallet, #content, #privacy, #networking, #blockchain, #algo, #base, #ethereum, #services, #spotify, #xcom, #serverInfo -->
                     <!-- Wallet -->
                     <div class="accordion-item">
@@ -752,7 +751,6 @@
                     </div>
                 </div>
             </div>
-            <div class="col-1"></div>
         </div>
     </div>
     {{template "footer" .}}

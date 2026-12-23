@@ -1,10 +1,5 @@
 @use "../global.scss";
 
-.homePage {
-  --home-muted: color-mix(in srgb, var(--yp-text) 84%, var(--yp-secondary));
-  background-image: radial-gradient(ellipse 46rem 22rem at 50% 0, color-mix(in srgb, var(--yp-quaternary) 12%, transparent), transparent);
-  font-family: system-ui, sans-serif;
-}
 .homeContainer {
   width: min(1200px, 100% - 64px);
   margin: 0 auto;
@@ -55,12 +50,12 @@
   .bi-search {
     position: absolute;
     left: 20px;
-    color: var(--home-muted);
+    color: var(--yp-muted);
     pointer-events: none;
   }
 }
 .compact #searchInputWrapper {
-  max-width: min(600px, 100vw - 160px);
+  max-width: min(600px, 100vw - 2 * var(--corner-clearance));
 }
 #searchInput {
   background: var(--yp-tertiary);
@@ -72,7 +67,7 @@
   width: 100%;
   transition: border-color .2s, box-shadow .2s;
   &::placeholder {
-    color: var(--home-muted);
+    color: var(--yp-muted);
   }
   &:focus {
     outline: none;
@@ -141,7 +136,7 @@
 .homeHeading button {
   width: 40px;
   height: 40px;
-  color: var(--home-muted);
+  color: var(--yp-muted);
   border: 1px solid var(--yp-primary);
   border-radius: 50%;
   &:disabled i {
@@ -159,7 +154,7 @@
     flex-shrink: 0;
     font-size: .875rem;
     letter-spacing: normal;
-    color: var(--home-muted);
+    color: var(--yp-muted);
   }
 }
 .personalHome #trendingTopicsDiv {
@@ -184,31 +179,7 @@
     flex: none;
   }
 }
-.discoverTabs {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  width: fit-content;
-  max-width: 100%;
-  background: var(--yp-secondary);
-  border-radius: 12px;
-  margin-bottom: 16px;
-  button {
-    flex: auto;
-    font-size: .8125rem;
-    font-weight: 550;
-    white-space: nowrap;
-    padding: 8px clamp(6px, .75vw, 10px);
-    border-radius: 9px;
-    color: var(--home-muted);
-    &.active {
-      background: var(--yp-tertiary);
-      color: var(--yp-text);
-      box-shadow: inset 0 -2px var(--yp-quaternary);
-    }
-  }
-}
-.homeHeading button:hover, .discoverTabs button:hover, #topicList button:hover, #searchClearBtn:hover {
+.homeHeading button:hover, #topicList button:hover, #searchClearBtn:hover {
   background: var(--yp-primary);
   color: var(--yp-text);
 }
@@ -218,10 +189,8 @@
   gap: 12px;
   animation: homeReveal .2s ease-out;
 }
-.skeletonCard, .homeContainer .profileCard, .homeContainer .postCard, #followersFeedDiv > .xcomCard {
-  background: var(--yp-secondary);
-  border: 1px solid var(--yp-primary);
-  border-radius: 16px;
+.skeletonCard, .homeContainer .profileCard, #followersFeedDiv > .xcomCard {
+  @include global.panel;
   padding: 16px;
   min-width: 0;
 }
@@ -274,7 +243,7 @@
   }
   .profileCardAddress {
     font-size: .8125rem;
-    color: var(--home-muted);
+    color: var(--yp-muted);
     opacity: 1;
   }
 }
@@ -301,53 +270,6 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
-.homeContainer .postCard {
-  padding: 20px;
-  .postCardAvatar {
-    width: 44px;
-    height: 44px;
-    margin: 0 12px 0 0;
-    border-radius: 12px;
-  }
-  .postCardHeaderDiv {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-  }
-  .postCardEllipsesDiv {
-    grid-column: 2;
-    grid-row: 1 / 3;
-    margin: 0;
-  }
-  .postCardAuthorLink {
-    font-weight: 600;
-    max-width: 100%;
-  }
-  .postCardAuthor {
-    max-width: 100%;
-  }
-  .postCardDate {
-    grid-column: 1;
-    color: var(--home-muted);
-    font-size: .8125rem;
-  }
-  .postCardTextDiv {
-    margin: 12px 0 0;
-    padding: 0;
-    transform: none;
-    text-align: left;
-    line-height: 1.55;
-  }
-  .postCardAttachmentDiv {
-    padding: 8px 0;
-  }
-  .postCardBodyImage, .postCardEmbeddedImage, video {
-    border-radius: 12px;
-  }
-  .ellipsesBtn i, .postControlItem {
-    color: var(--home-muted);
-  }
-}
 #newPostsBtn {
   display: block;
   position: sticky;
@@ -373,7 +295,7 @@
   margin-top: 12px;
   background: var(--yp-secondary);
   text-align: center;
-  color: var(--home-muted);
+  color: var(--yp-muted);
 }
 .no-results-dropdown i, #feedStatus i {
   font-size: 1.5rem;
@@ -382,31 +304,6 @@
 .homeContainer .loadMoreBtn {
   color: var(--yp-link);
   padding: 12px;
-}
-.homePage {
-  #htmlMenu, #addPostButton, #notificationBell {
-    width: 46px;
-    height: 46px;
-    border-radius: 50%;
-    box-shadow: 0 4px 20px rgba(var(--bs-black-rgb), .25);
-    z-index: 100;
-  }
-  #addPostButton {
-    width: 54px;
-    height: 54px;
-    bottom: 20px;
-    right: 16px;
-  }
-  .hamburger-icon {
-    width: 22px;
-    height: 26px;
-  }
-  .hamburger-line, .addPostPlus {
-    border-radius: 4px;
-  }
-  .hamburger-line {
-    height: 2px;
-  }
 }
 @keyframes homeReveal {
   from { opacity: .5; transform: translateY(3px); }
@@ -461,9 +358,6 @@
   #searchInputWrapper .bi-search {
     left: 14px;
   }
-  .compact #searchInputWrapper {
-    max-width: calc(100vw - 144px);
-  }
   #homeContent, #homeContent.personalHome {
     display: flex;
     flex-direction: column;
@@ -497,12 +391,9 @@
   .homeHeading, .discoverTabs {
     margin-bottom: 10px;
   }
-  .homeContainer .postCard {
-    padding: 16px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .homePage .homeContainer *, .homePage #htmlMenu, .homePage #addPostButton {
+  .homePage .homeContainer * {
     animation: none;
     transition: none;
   }

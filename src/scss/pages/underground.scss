@@ -8,13 +8,15 @@
   }
   .homeMasthead {
     position: relative;
-    padding: 24px 120px 20px 0;
+    padding: 24px var(--corner-clearance) 20px;
+    text-align: center;
     border-bottom: 4px solid var(--yp-text);
   }
   .homeWordmark {
     display: flex;
     align-items: center;
     width: 260px;
+    margin-inline: auto;
     max-width: 100%;
     min-height: 44px;
     text-decoration: none;
@@ -33,27 +35,6 @@
     letter-spacing: 1px;
     line-height: 1.5;
     text-transform: uppercase;
-  }
-  #htmlMenu {
-    position: absolute;
-    top: 24px;
-    right: 0;
-    width: 44px;
-    height: 44px;
-    border-radius: 2px;
-  }
-  #notificationBell {
-    position: absolute;
-    top: 24px;
-    right: 56px;
-    left: auto;
-    border-radius: 2px;
-    width: 44px;
-    height: 44px;
-  }
-  .hamburger-icon {
-    width: 24px;
-    height: 28px;
   }
   .homeIntro {
     padding: 32px 0;
@@ -79,7 +60,7 @@
   }
   #searchInputWrapper {
     border: 1px solid var(--yp-text);
-    border-radius: 2px;
+    border-radius: 12px;
     &:focus-within {
       outline: 2px solid var(--yp-quaternary);
       outline-offset: 3px;
@@ -136,7 +117,7 @@
   .dropdown-item,
   .loadMoreBtn {
     min-height: 44px;
-    border-radius: 2px;
+    border-radius: 12px;
   }
   .homeButton {
     border: 1px solid var(--yp-primary);
@@ -205,7 +186,7 @@
     width: 44px;
     height: 44px;
     float: none;
-    border-radius: 2px;
+    border-radius: 12px;
   }
   .discoverCol .profileCardIdentity {
     min-width: 0;
@@ -241,7 +222,6 @@
   }
   .homeContent .postCard {
     margin-bottom: 16px;
-    border-radius: 4px;
   }
   .postCardDate {
     font-family: monospace;
@@ -343,7 +323,7 @@
     .discoverCol .profileCard {
       padding: 16px;
       border: 1px solid var(--yp-primary);
-      border-radius: 2px;
+      border-radius: 12px;
     }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -383,6 +363,7 @@
     margin: 24px 0;
     padding: 0;
     border: 1px solid var(--yp-primary);
+    border-radius: 16px;
   }
   .homeTerminalBar {
     display: flex;
@@ -390,6 +371,7 @@
     justify-content: space-between;
     gap: 8px;
     padding: 12px 24px;
+    border-radius: 16px 16px 0 0;
     border-bottom: 1px solid var(--yp-primary);
     background: var(--yp-secondary);
     font-family: monospace;
@@ -464,7 +446,8 @@
   }
   #searchInputWrapper {
     border: 1px solid var(--yp-primary);
-    border-radius: 0;
+    border-radius: 28px;
+    overflow: hidden;
     input {
       font-family: monospace;
       font-size: 14px;
@@ -496,13 +479,11 @@
   .homeButton {
     font-family: monospace;
     font-size: 13px;
-    border-radius: 0;
+    border-radius: 12px;
   }
-  .homeContent .postCard,
   .discoverCol .profileCard {
+    @include global.panel;
     padding: 16px;
-    border: 1px solid var(--yp-primary);
-    border-radius: 0;
   }
   .homeProfileLink {
     color: var(--yp-quaternary);

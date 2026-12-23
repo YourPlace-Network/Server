@@ -18,34 +18,6 @@
 .postLoginCountdownNumber {
   position: absolute;
 }
-#addPostButton {
-  width: 3.7em;
-  height: 3.7em;
-  position: fixed;
-  bottom: .5em;
-  right: .5em;
-  background: var(--yp-quaternary);
-  -moz-border-radius: 4em;
-  -webkit-border-radius: 4em;
-  border-radius: 4em;
-}
-.addPostPlus {
-  margin: 0 auto;
-  position: absolute;
-  background-color: map.get(global.$colors, "tertiary");
-}
-.horizontal {
-  width: 60%;
-  height: 10%;
-  left: 20%;
-  top: 45%;
-}
-.vertical {
-  width: 10%;
-  height: 60%;
-  left: 45%;
-  top: 20%;
-}
 .attachmentUploadGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, 10em);
@@ -230,15 +202,4 @@
 #spiceometerText {
   font-size: 1.1em;
   margin-bottom: 0;
-}
-@media(max-width: 704px) {
-  #addPostButton {
-    width: 2.8em;
-    height: 2.8em;
-    border: 2px solid map.get(global.$colors, "tertiary");
-    z-index: 1000;
-  }
-  .addPostPlus {
-    border: 1px solid map.get(global.$colors, "tertiary");
-  }
 }

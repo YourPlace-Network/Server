@@ -1,27 +1,9 @@
-@use "sass:map";
 @use "../global";
 
-.scrollTop {
-  position: fixed;
-  left: 1em;
-  bottom: .2em;
-  border-right: 20px solid var(--yp-quaternary);
-  border-bottom: 20px solid var(--yp-quaternary);
-  width: 3em;
-  height: 3em;
-  transform: rotate(-135deg);
-  transition: all .2s ease-in-out;
-}
-.scrollTop:hover {
-  transform: rotate(-135deg) scale(1.1);
-  cursor: pointer;
-}
-@media(max-width: 704px) {
-  .scrollTop {
-    width: 2.2em;
-    height: 2.2em;
-    border-right-width: 15px;
-    border-bottom-width: 15px;
-    z-index: 1000;
+.scrollTop.cornerButton {
+  border: 1px solid var(--yp-primary);
+  background: var(--yp-secondary);
+  i {
+    color: var(--yp-text);
   }
 }

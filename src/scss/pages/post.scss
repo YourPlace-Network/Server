@@ -1,15 +1,16 @@
 @use "../global.scss";
 
 #postPageContainer {
-    max-width: 800px;
+    max-width: 736px;
     margin: 0 auto;
-    padding: 1em 0;
+    padding: var(--corner-clearance) 0 16px;
 }
 #postContainer {
     margin-bottom: 1em;
 }
 #commentsSection {
-    padding: 0 0.5em;
+    @include global.panel;
+    padding: 16px;
 }
 #commentsSectionHeader {
     display: flex;
@@ -19,8 +20,9 @@
 }
 #commentsHeader {
     margin: 0;
-    font-size: 1.1em;
-    font-weight: 600;
+    font-size: 1.2rem;
+    font-weight: 650;
+    letter-spacing: -.025em;
 }
 #commentSortControl {
     .btn {
