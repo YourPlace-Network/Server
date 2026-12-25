@@ -1,44 +1,51 @@
-{{define "modalLogin"}}<div class="modal fade" id="loginModal" tabindex="-1" aria-labelledby="modalLoginTitle" aria-hidden="true">
+{{define "modalLogin"}}<div class="modal" id="loginModal" tabindex="-1" aria-labelledby="modalLoginTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-body">
                 {{if eq .pageName "login"}}
                 <div id="loginHeader">
-                    <a href="/" aria-label="YourPlace home"><img src="/static/image/yourplace-banner-alpha.svg" alt="YourPlace" id="logo"></a>
+                    <a href="/" aria-label="YourPlace home"><img src="/static/image/yourplace-banner-alpha.svg" alt="YourPlace" id="logo" width="655" height="165"></a>
                     <button id="refreshBtn" type="button" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Refresh" aria-label="Refresh">
                         <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
                     </button>
                 </div>
                 {{end}}
                 <h5 id="modalLoginTitle">Choose your wallet</h5>
-                <div id="localWalletDiv" style="display: none;">
-                    <button type="button" class="btn-login-wallet" id="localWalletBtn">
+                <div id="walletProviders">
+                    <div id="localWalletDiv" style="display: none;">
+                        <button type="button" class="btn-login-wallet" id="localWalletBtn">
+                            <img class="wallet-logo yourplace-wallet-logo" src="/static/image/yourplace-logo.svg" alt="YourPlace Logo"/>
+                            <span>YourPlace</span>
+                            <span id="noWalletHint">Create or import</span>
+                        </button>
+                    </div>
+                    <button type="button" class="btn-login-wallet" id="noWalletBtn">
                         <img class="wallet-logo yourplace-wallet-logo" src="/static/image/yourplace-logo.svg" alt="YourPlace Logo"/>
-                        <span>YourPlace</span>
-                        <span id="noWalletHint">Create or import</span>
+                        <span>I don't have a wallet</span>
+                    </button>
+                    <hr>
+                    <button type="button" class="btn-login-wallet" id="coinbaseWalletBtn">
+                        <img id="coinbaseImgModalLogin" class="wallet-logo" src="/static/image/base-square.svg" alt="Base App Logo"/>
+                        <span>Base</span>
+                    </button>
+                    <button type="button" class="btn-login-wallet" id="peraWalletBtn">
+                        <img id="peraImgModalLogin" class="wallet-logo" src="/static/image/pera-small.png" alt="Pera Wallet Logo"/>
+                        <span>Pera</span>
+                    </button>
+                    <button type="button" class="btn-login-wallet" id="metaMaskWalletBtn">
+                        <img id="metaMaskImgModalLogin" class="wallet-logo" src="/static/image/metamask.png" alt="MetaMask Wallet Logo"/>
+                        <span>MetaMask</span>
+                    </button>
+                    <button type="button" class="btn-login-wallet" id="phantomWalletBtn" disabled>
+                        <img id="phantomImgModalLogin" class="wallet-logo" src="/static/image/phantom.svg" alt="Phantom Wallet Logo"/>
+                        <span>Phantom</span>
                     </button>
                 </div>
-                <button type="button" class="btn-login-wallet" id="noWalletBtn">
-                    <img class="wallet-logo yourplace-wallet-logo" src="/static/image/yourplace-logo.svg" alt="YourPlace Logo"/>
-                    <span>I don't have a wallet</span>
-                </button>
-                <hr>
-                <button type="button" class="btn-login-wallet" id="coinbaseWalletBtn">
-                    <img id="coinbaseImgModalLogin" class="wallet-logo" src="/static/image/base-square.svg" alt="Base App Logo"/>
-                    <span>Base</span>
-                </button>
-                <button type="button" class="btn-login-wallet" id="peraWalletBtn">
-                    <img id="peraImgModalLogin" class="wallet-logo" src="/static/image/pera-small.png" alt="Pera Wallet Logo"/>
-                    <span>Pera</span>
-                </button>
-                <button type="button" class="btn-login-wallet" id="metaMaskWalletBtn">
-                    <img id="metaMaskImgModalLogin" class="wallet-logo" src="/static/image/metamask.png" alt="MetaMask Wallet Logo"/>
-                    <span>MetaMask</span>
-                </button>
-                <button type="button" class="btn-login-wallet" id="phantomWalletBtn" disabled>
-                    <img id="phantomImgModalLogin" class="wallet-logo" src="/static/image/phantom.svg" alt="Phantom Wallet Logo"/>
-                    <span>Phantom</span>
-                </button>
+                <div id="walletActions" hidden>
+                    <button type="button" class="btn-login-wallet" id="newWalletBtn">Create wallet</button>
+                    <button type="button" class="btn-login-wallet" id="importWalletBtn">Import wallet</button>
+                    <button type="button" class="btn-login-wallet" id="walletBackBtn">Back</button>
+                </div>
             </div>
         </div>
     </div>

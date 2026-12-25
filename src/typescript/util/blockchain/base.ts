@@ -343,7 +343,8 @@ export async function baseAuthLogin(): Promise<string> {
         LogInfo("Smart wallet not deployed, prompting user to deploy...");
         const {ShowDialogModalWithCallback} = await import("../../components/modalDialog");
         ShowDialogModalWithCallback(
-            "Your Coinbase Smart Wallet needs to be deployed before you can sign in. Click OK to open the Coinbase wallet deployment page.",
+            "Deploy your Coinbase Smart Wallet to sign in.",
+            "Open Coinbase",
             () => {
                 window.open("https://keys.coinbase.com/settings/deploy-wallet", "_blank");
                 window.location.href = "/login";

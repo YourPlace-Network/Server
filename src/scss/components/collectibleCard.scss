@@ -41,7 +41,7 @@
   text-overflow: ellipsis;
 }
 .collectibleCardDescription {
-  font-size: 0.85em;
+  font-size: var(--yp-font-small);
   filter: brightness(70%);
   white-space: nowrap;
   overflow: hidden;

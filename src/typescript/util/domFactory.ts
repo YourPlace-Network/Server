@@ -62,6 +62,15 @@ export function getBlockchainUrl(blockchain: string): string | null {
     const key = blockchain.toLowerCase();
     return blockchainUrls[key] || null;
 }
+export function linkRow(row: HTMLElement, link: HTMLAnchorElement) {
+    row.classList.add("linkedRow");
+    row.addEventListener("click", event => {
+        if (!(event.target instanceof Element) || event.target.closest("a, button, input, label, .dropdown")) return;
+        if (window.getSelection()?.toString()) return;
+        link.click();
+    });
+}
+
 export function processTextWithTags(element: HTMLElement): void {
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, null);
     const textNodes: Text[] = [];

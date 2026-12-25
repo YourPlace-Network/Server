@@ -9,10 +9,10 @@
   justify-content: center;
 }
 #modalYesButton {
-  width: 5em;
+  min-width: 5em;
   --yp-quaternary: var(--yp-success);
 }
 #modalNoButton {
-  width: 5em;
+  min-width: 5em;
   --yp-quaternary: var(--yp-danger);
 }

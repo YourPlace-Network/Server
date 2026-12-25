@@ -4,16 +4,6 @@
   flex-wrap: wrap;
   gap: 0.4rem 0.6rem;
 }
-.fileCardBadge {
-  background-color: var(--yp-quaternary);
-  border-radius: 999px;
-  color: var(--yp-primary);
-  font-size: 0.72em;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  padding: 0.15rem 0.55rem;
-  text-transform: uppercase;
-}
 .fileCardName {
   font-weight: 700;
   overflow-wrap: anywhere;
@@ -21,7 +11,7 @@
 .fileCardMeta {
   color: var(--yp-text);
   filter: brightness(70%);
-  font-size: 0.9em;
+  font-size: var(--yp-font-small);
 }
 .fileCard .postCardAttachmentDiv {
   display: flex;

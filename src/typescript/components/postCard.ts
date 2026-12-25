@@ -656,7 +656,6 @@ async function applyFileCardSummary(postTextDiv: HTMLSpanElement, attachments: a
         return;
     }
     const summary = document.createElement("span");
-    const badge = document.createElement("span");
     const title = document.createElement("span");
     const meta = document.createElement("span");
     let totalSize = 0;
@@ -665,10 +664,8 @@ async function applyFileCardSummary(postTextDiv: HTMLSpanElement, attachments: a
     }
     const formattedSize = await formatFileSize(totalSize);
     summary.classList.add("fileCardSummary");
-    badge.classList.add("fileCardBadge");
     title.classList.add("fileCardName");
     meta.classList.add("fileCardMeta");
-    badge.textContent = attachments.length === 1 ? "File" : "Files";
     if (attachments.length === 1) {
         title.textContent = XSSSanitizeValue(attachments[0][3] || "Uploaded file");
         meta.textContent = formattedSize;
@@ -677,7 +674,6 @@ async function applyFileCardSummary(postTextDiv: HTMLSpanElement, attachments: a
         meta.textContent = `${formattedSize} total`;
     }
     postTextDiv.innerHTML = "";
-    summary.appendChild(badge);
     summary.appendChild(title);
     summary.appendChild(meta);
     postTextDiv.appendChild(summary);

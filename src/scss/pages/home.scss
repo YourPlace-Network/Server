@@ -23,10 +23,11 @@
   }
 }
 #bannerImg {
+  height: auto;
   width: min(320px, 55%);
 }
 #subtitleText {
-  font-size: .875rem;
+  font-size: var(--yp-font-small);
   letter-spacing: .04em;
   margin: -4px 0 0;
   color: var(--yp-quaternary);
@@ -37,7 +38,7 @@
   z-index: 20;
   padding: 12px 0;
   &.compact {
-    background: linear-gradient(var(--yp-tertiary) 85%, transparent);
+    background: var(--yp-tertiary);
   }
 }
 #searchInputWrapper {
@@ -65,14 +66,14 @@
   padding: 0 48px;
   height: 52px;
   width: 100%;
-  transition: border-color .2s, box-shadow .2s;
+  transition: border-color .2s;
   &::placeholder {
     color: var(--yp-muted);
   }
   &:focus {
-    outline: none;
+    outline: 2px solid var(--yp-quaternary);
+    outline-offset: -2px;
     border-color: var(--yp-quaternary);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--yp-quaternary) 20%, transparent);
   }
 }
 #searchClearBtn {
@@ -122,7 +123,7 @@
   min-height: 40px;
 }
 .homeContainer h2, .searchSectionLabel {
-  font-size: 1.2rem;
+  font-size: var(--yp-font-heading);
   font-weight: 650;
   letter-spacing: -.025em;
 }
@@ -152,7 +153,7 @@
   order: -1;
   h2 {
     flex-shrink: 0;
-    font-size: .875rem;
+    font-size: var(--yp-font-small);
     letter-spacing: normal;
     color: var(--yp-muted);
   }
@@ -160,16 +161,21 @@
 .personalHome #trendingTopicsDiv {
   order: 0;
 }
+#trendingTopicsDiv:has(#topicList:empty) {
+  visibility: hidden;
+}
 #topicList {
   display: flex;
+  min-height: 46px;
+  min-width: 0;
+  align-items: center;
   max-width: 100%;
   gap: 8px;
   overflow-x: auto;
-  scrollbar-width: none;
   button {
     background: var(--yp-secondary);
     color: var(--yp-link);
-    font-size: .875rem;
+    font-size: var(--yp-font-small);
     padding: 8px 14px;
     border-radius: 24px;
     max-width: 100%;
@@ -187,18 +193,14 @@
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
-  animation: homeReveal .2s ease-out;
 }
 .skeletonCard, .homeContainer .profileCard, #followersFeedDiv > .xcomCard {
   @include global.panel;
   padding: 16px;
   min-width: 0;
 }
-.skeletonCard {
+#discoverSection :is(.skeletonCard, .profileCard) {
   min-height: 82px;
-  background: linear-gradient(110deg, var(--yp-secondary) 35%, var(--yp-primary) 50%, var(--yp-secondary) 65%);
-  background-size: 240% 100%;
-  animation: homeShimmer 1.7s linear infinite;
 }
 .homeContainer .profileCard {
   display: flex;
@@ -218,16 +220,6 @@
     border-radius: 14px;
     flex: none;
   }
-  .profileChain {
-    position: absolute;
-    right: -4px;
-    bottom: -4px;
-    width: 20px;
-    height: 20px;
-    background: var(--yp-light);
-    border: 2px solid var(--yp-secondary);
-    border-radius: 50%;
-  }
   .profileCardIdentity {
     min-width: 0;
     gap: 2px;
@@ -242,7 +234,7 @@
     font-weight: 600;
   }
   .profileCardAddress {
-    font-size: .8125rem;
+    font-size: var(--yp-font-small);
     color: var(--yp-muted);
     opacity: 1;
   }
@@ -270,17 +262,19 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
-#newPostsBtn {
-  display: block;
+.newPostsNotice {
+  height: 0;
   position: sticky;
   top: 80px;
   z-index: 10;
-  margin: 0 auto 12px;
+}
+#newPostsBtn {
+  display: block;
+  margin: 0 auto;
   padding: 8px 16px;
   border-radius: 24px;
   background: var(--yp-quaternary);
   color: var(--yp-text);
-  box-shadow: 0 6px 24px rgba(var(--bs-black-rgb), .25);
 }
 .searchSectionLabel {
   margin-top: 24px;
@@ -305,13 +299,6 @@
   color: var(--yp-link);
   padding: 12px;
 }
-@keyframes homeReveal {
-  from { opacity: .5; transform: translateY(3px); }
-}
-@keyframes homeShimmer {
-  from { background-position: 100% 0; }
-  to { background-position: -100% 0; }
-}
 @media (min-width: 705px) {
   #homeContent:not(.personalHome) {
     #discoverSection {
@@ -335,8 +322,8 @@
         width: 100%;
       }
     }
-    .skeletonCard {
-      min-height: 154px;
+    #discoverSection :is(.skeletonCard, .profileCard) {
+      min-height: 157px;
     }
   }
 }
@@ -348,7 +335,7 @@
     padding-top: 20px;
   }
   #subtitleText {
-    font-size: .75rem;
+    font-size: var(--yp-font-caption);
   }
   #searchInput {
     height: 48px;
@@ -378,7 +365,6 @@
       display: flex;
       overflow-x: auto;
       scroll-snap-type: x mandatory;
-      scrollbar-width: none;
       > * {
         flex: 0 0 min(78%, 260px);
         scroll-snap-align: start;

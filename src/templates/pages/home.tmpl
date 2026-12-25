@@ -4,7 +4,7 @@
     {{template "modalMediaViewer" .}}
     <main class="homeContainer">
         <header id="logoDiv">
-            <h1><img id="bannerImg" src="/static/image/yourplace-banner-alpha.svg" alt="YourPlace"></h1>
+            <h1><img id="bannerImg" width="655" height="165" src="/static/image/yourplace-banner-alpha.svg" alt="YourPlace"></h1>
             <p id="subtitleText">Distributed Social Media</p>
         </header>
         <div id="searchDiv" role="search">
@@ -36,7 +36,7 @@
                 </div>
                 <div id="discoverStatus" class="homeStatus" role="status"></div>
             </aside>
-            <section id="trendingTopicsDiv" aria-labelledby="topicsTitle" hidden>
+            <section id="trendingTopicsDiv" aria-labelledby="topicsTitle">
                 <h2 id="topicsTitle"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i>Trending</h2>
                 <div id="topicList"></div>
             </section>
@@ -45,9 +45,11 @@
                     <h2 id="feedTitle"><i class="bi bi-postcard" aria-hidden="true"></i>{{if .isCookieAuthenticated}}Your feed{{else}}Recent posts{{end}}</h2>
                     <button type="button" id="feedRefreshBtn" aria-label="Refresh posts" title="Refresh posts"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
                 </div>
-                <button type="button" id="newPostsBtn" hidden><i class="bi bi-arrow-up" aria-hidden="true"></i> New posts</button>
+                <div class="newPostsNotice">
+                    <button type="button" id="newPostsBtn" hidden><i class="bi bi-arrow-up" aria-hidden="true"></i> New posts</button>
+                </div>
                 <div id="followersFeedDiv"></div>
-                <div id="feedStatus" class="homeStatus" role="status">Loading posts…</div>
+                <div id="feedStatus" class="homeStatus" role="status">Loading posts...</div>
             </section>
         </div>
     </main>

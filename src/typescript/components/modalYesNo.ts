@@ -8,111 +8,51 @@ type ShowModalYesNoOptions = {
     centerContent?: boolean;
 };
 
-export function ShowModalYesNo(message: string, options?: ShowModalYesNoOptions): Promise<boolean> {
-    return new Promise((resolve) => {
-        const modalBody = document.getElementById("modalYesNoBody") as HTMLDivElement;
-        document.getElementById("modalYesNoContent")!.textContent = message;
-        modalBody.classList.toggle("modalYesNoBodyCentered", options?.centerContent === true);
-        const yesButton = document.getElementById("modalYesButton") as HTMLButtonElement;
-        const noButton = document.getElementById("modalNoButton") as HTMLButtonElement;
-        // Create click handlers
-        const handleYes = () => {
-            cleanup();
-            resolve(true);
+export function ShowModalYesNo(message: string, action: string, options?: ShowModalYesNoOptions): Promise<boolean> {
+    document.getElementById("modalYesNoContent")!.textContent = message;
+    return confirmAction(action, options);
+}
+
+export function ShowModalYesNoHTML(message: string, action: string): Promise<boolean> {
+    document.getElementById("modalYesNoContent")!.innerHTML = DOMPurify.sanitize(message, {
+        USE_PROFILES: {html: true}, ADD_ATTR: ["target"]
+    });
+    return confirmAction(action);
+}
+
+function confirmAction(action: string, options?: ShowModalYesNoOptions): Promise<boolean> {
+    const dialog = document.getElementById("modalYesNo")!;
+    const content = dialog.querySelector(".modal-content")!;
+    const active = document.querySelector<HTMLElement>(".modal.show:not(#modalYesNo)");
+    const current = active?.querySelector<HTMLElement>(".modal-content");
+    const yes = document.getElementById("modalYesButton")!;
+    const cancel = document.getElementById("modalNoButton")!;
+    document.getElementById("modalYesNoBody")!.classList.toggle("modalYesNoBodyCentered", !!options?.centerContent);
+    yes.textContent = action;
+    return new Promise(resolve => {
+        const previous = document.activeElement as HTMLElement | null;
+        const finish = (confirmed: boolean) => {
+            yes.onclick = cancel.onclick = null;
+            active?.removeEventListener("hidden.bs.modal", dismiss);
+            if (current) {
+                current.hidden = false;
+                dialog.querySelector(".modal-dialog")!.appendChild(content);
+            } else {
+                window.bootstrap.Modal.getInstance(dialog)?.hide();
+            }
+            previous?.focus({preventScroll: true});
+            resolve(confirmed);
+        };
+        const dismiss = () => finish(false);
+        yes.onclick = () => finish(true);
+        cancel.onclick = dismiss;
+        if (current) {
+            active!.addEventListener("hidden.bs.modal", dismiss);
+            current.hidden = true;
+            current.after(content);
+        } else {
+            window.bootstrap.Modal.getOrCreateInstance(dialog, {backdrop: "static", keyboard: false}).show();
         }
-        const handleNo = () => {
-            cleanup();
-            resolve(false);
-        }
-        // Clean up event listeners and hide modal
-        const cleanup = () => {
-            yesButton.removeEventListener("click", handleYes);
-            noButton.removeEventListener("click", handleNo);
-            modalBody.classList.remove("modalYesNoBodyCentered");
-            HideModalYesNo();
-        };
-        // Add event listeners
-        yesButton.addEventListener("click", handleYes);
-        noButton.addEventListener("click", handleNo);
-        // Show modal
-        let element = document.getElementById("modalYesNo")!;
-        let modal = new window.bootstrap.Modal(element, {
-            backdrop: 'static', // Prevent closing when clicking outside
-            keyboard: false     // Prevent closing with escape key
-        });
-        modal.show();
+        cancel.focus();
     });
-}
-export function ShowModalYesNoHTML(message: string) {
-    return new Promise((resolve) => {
-        document.getElementById("modalYesNoContent")!.innerHTML = DOMPurify.sanitize(message, {USE_PROFILES: {html:true},ADD_ATTR:["target"]});
-        // Get reference to buttons
-        const yesButton = document.getElementById("modalYesButton") as HTMLButtonElement;
-        const noButton = document.getElementById("modalNoButton") as HTMLButtonElement;
-        // Create click handlers
-        const handleYes = () => {
-            cleanup();
-            resolve(true);
-        };
-        const handleNo = () => {
-            cleanup();
-            resolve(false);
-        };
-        // Clean up event listeners and hide modal
-        const cleanup = () => {
-            yesButton.removeEventListener("click", handleYes);
-            noButton.removeEventListener("click", handleNo);
-            HideModalYesNo();
-        };
-        // Add event listeners
-        yesButton.addEventListener("click", handleYes);
-        noButton.addEventListener("click", handleNo);
-        // Show modal
-        let element = document.getElementById("modalYesNo")!;
-        let modal = new window.bootstrap.Modal(element, {
-            backdrop: 'static',
-            keyboard: false
-        });
-        modal.show();
-    });
-}
-export function ShowModalYesNoHTMLUnsafe(message: string) {
-    return new Promise((resolve) => {
-        document.getElementById("modalYesNoContent")!.innerHTML = message;
-        // Get reference to buttons
-        const yesButton = document.getElementById("modalYesButton") as HTMLButtonElement;
-        const noButton = document.getElementById("modalNoButton") as HTMLButtonElement;
-        // Create click handlers
-        const handleYes = () => {
-            cleanup();
-            resolve(true);
-        };
-        const handleNo = () => {
-            cleanup();
-            resolve(false);
-        };
-        // Clean up event listeners and hide modal
-        const cleanup = () => {
-            yesButton.removeEventListener("click", handleYes);
-            noButton.removeEventListener("click", handleNo);
-            HideModalYesNo();
-        };
-        // Add event listeners
-        yesButton.addEventListener("click", handleYes);
-        noButton.addEventListener("click", handleNo);
-        // Show modal
-        let element = document.getElementById("modalYesNo")!;
-        let modal = new window.bootstrap.Modal(element, {
-            backdrop: 'static',
-            keyboard: false
-        });
-        modal.show();
-    });
-}
-export function HideModalYesNo() {
-    let element = document.getElementById("modalYesNo")!;
-    let modal = window.bootstrap.Modal.getInstance(element);
-    if (modal) {
-        modal.hide();
-    }
 }

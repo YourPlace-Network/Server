@@ -1,10 +1,9 @@
 window.bootstrap = require("bootstrap/dist/js/bootstrap.bundle");
 import "../../scss/components/modalLogin.scss";
-import {DisableDialogModalOkBtn, EnableDialogModalOkBtn, HideDialogModal, ShowDialogModal, ShowDialogModalHTML, ShowDialogModalWithCallback} from "./modalDialog";
+import {ShowDialogModal, ShowDialogModalWithCallback} from "./modalDialog";
 import {ConnectWallet, ReconnectWallet, SetAddress, SetChain, SetWallet, WalletLogin} from "../util/blockchain/wallet";
 import {basePrefetchLoginNonce} from "../util/blockchain/base";
 import {localWalletEthereumCreate, localWalletEthereumImport} from "../util/blockchain/localWallet";
-import {IsGatewayMode} from "../util/miscellaneous";
 
 let modal: bootstrap.Modal;
 let DOM: {
@@ -13,8 +12,6 @@ let DOM: {
     localWalletBtn: HTMLButtonElement;
     localWalletDiv: HTMLDivElement;
     metaMaskWalletBtn: HTMLButtonElement;
-    modalDialog: HTMLDivElement;
-    modalDialogOkBtn: HTMLButtonElement;
     noWalletBtn: HTMLButtonElement;
     peraWalletBtn: HTMLButtonElement;
 };
@@ -24,10 +21,6 @@ export function ShowModalLogin() {
 }
 export function HideModalLogin() {
     modal.hide();
-    let loginModal = document.getElementById("loginModal")! as HTMLDivElement;
-    loginModal.style.display = "none";
-    document.querySelectorAll(".modal-backdrop").forEach(el => el.remove());
-    document.body.classList.remove("modal-open");
 }
 export function ConfigureModalLoginForLocalWallet(hasLocalWallet: boolean) {
     DOM.localWalletDiv.style.display = "flex";
@@ -42,15 +35,14 @@ export function ConfigureModalLoginForLocalWallet(hasLocalWallet: boolean) {
         basePrefetchLoginNonce().then();
         const loginModalEl = document.getElementById("loginModal");
         if (!loginModalEl) return;
-        modal = new window.bootstrap.Modal(loginModalEl, {});
+        modal = new window.bootstrap.Modal(loginModalEl, window.location.pathname === "/login"
+            ? {backdrop: "static", keyboard: false} : {});
         DOM = {
             coinbaseWalletBtn: document.getElementById("coinbaseWalletBtn")! as HTMLButtonElement,
             csrfToken: (document.getElementById("csrfToken")! as HTMLInputElement).value,
             localWalletBtn: document.getElementById("localWalletBtn")! as HTMLButtonElement,
             localWalletDiv: document.getElementById("localWalletDiv")! as HTMLDivElement,
             metaMaskWalletBtn: document.getElementById("metaMaskWalletBtn")! as HTMLButtonElement,
-            modalDialog: document.getElementById("modalDialog")! as HTMLDivElement,
-            modalDialogOkBtn: document.getElementsByClassName("yp-modal-btn")[0]! as HTMLButtonElement,
             noWalletBtn: document.getElementById("noWalletBtn")! as HTMLButtonElement,
             peraWalletBtn: document.getElementById("peraWalletBtn")! as HTMLButtonElement,
         }
@@ -59,7 +51,8 @@ export function ConfigureModalLoginForLocalWallet(hasLocalWallet: boolean) {
             if (window.location.pathname !== "/setup") {
                 let loginResult = await WalletLogin();
                 if (loginResult !== "success") {
-                    ShowDialogModal("Failed to login: " + loginResult);
+                    ShowModalLogin();
+                    ShowDialogModal("Login failed. " + loginResult);
                     return;
                 }
             }
@@ -84,6 +77,7 @@ export function ConfigureModalLoginForLocalWallet(hasLocalWallet: boolean) {
                     SetWallet("localwalletethereum");
                     SetChain("base");
                     SetAddress(address);
+                    HideModalLogin();
                     await completeLocalWalletLogin();
                 } catch (e) {
                     ShowDialogModal("Failed to read wallet file");
@@ -100,49 +94,28 @@ export function ConfigureModalLoginForLocalWallet(hasLocalWallet: boolean) {
             SetWallet("localwalletethereum");
             SetChain("base");
             SetAddress(address);
+            HideModalLogin();
             ShowDialogModalWithCallback(
-                "Your wallet has been created and a backup file has been downloaded. Keep this file safe - you'll need it to recover your account if you clear your browser data.",
+                "Keep the downloaded wallet backup safe. You need it to recover your account if you clear your browser data.",
+                window.location.pathname === "/setup" ? "Continue setup" : "Log in",
                 async () => { await completeLocalWalletLogin(); }
             );
         }
-        function showWalletChoiceDialog() {
-            const content = document.getElementById("modalDialogContent")!;
-            content.textContent = "";
-            content.style.display = "flex";
-            content.style.flexDirection = "column";
-            content.style.gap = "2em";
-            const newWalletBtn = document.createElement("button");
-            newWalletBtn.type = "button";
-            newWalletBtn.className = "btn btn-primary btn-login-wallet";
-            newWalletBtn.textContent = "New Wallet";
-            content.appendChild(newWalletBtn);
-            const importWalletBtn = document.createElement("button");
-            importWalletBtn.type = "button";
-            importWalletBtn.className = "btn btn-primary btn-login-wallet";
-            importWalletBtn.textContent = "Import Wallet";
-            content.appendChild(importWalletBtn);
-            DisableDialogModalOkBtn();
-            const element = document.getElementById("modalDialog")!;
-            const dialogModal = window.bootstrap.Modal.getOrCreateInstance(element);
-            dialogModal.show();
-            importWalletBtn.addEventListener("click", () => {
-                HideDialogModal();
-                EnableDialogModalOkBtn();
-                handleImportWallet();
-            });
-            newWalletBtn.addEventListener("click", async () => {
-                HideDialogModal();
-                EnableDialogModalOkBtn();
-                await handleNewWallet();
-            });
+        function showWalletActions(show: boolean) {
+            document.getElementById("walletProviders")!.hidden = show;
+            document.getElementById("walletActions")!.hidden = !show;
+            document.getElementById("modalLoginTitle")!.textContent = show ? "YourPlace wallet" : "Choose your wallet";
+            (show ? document.getElementById("newWalletBtn")! : DOM.localWalletBtn).focus();
         }
+        document.getElementById("walletBackBtn")!.addEventListener("click", () => showWalletActions(false));
+        document.getElementById("newWalletBtn")!.addEventListener("click", handleNewWallet);
+        document.getElementById("importWalletBtn")!.addEventListener("click", handleImportWallet);
         function connectWalletDispatcher(wallet: string) {
             if (wallet === "local") {
                 return async function(e: Event) {
                     e.stopImmediatePropagation();
                     e.preventDefault();
-                    HideModalLogin();
-                    showWalletChoiceDialog();
+                    showWalletActions(true);
                 };
             }
             return async function(e: Event) {
@@ -154,6 +127,7 @@ export function ConfigureModalLoginForLocalWallet(hasLocalWallet: boolean) {
                     if (status.includes("Empty address")) {
                         ShowModalLogin();
                     } else {
+                        ShowModalLogin();
                         ShowDialogModal(status);
                     }
                     return;

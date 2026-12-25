@@ -19,7 +19,7 @@
 .postCardDate {
   grid-column: 1;
   color: var(--yp-muted);
-  font-size: .8125rem;
+  font-size: var(--yp-font-small);
 }
 .postCardText {
   text-align: justify;
@@ -218,7 +218,7 @@ ul.ellipsesMenu {
     gap: 0.5rem;
   }
   .attachmentCardFileSize {
-    font-size: 0.875rem;
+    font-size: var(--yp-font-small);
     color: var(--yp-text);
   }
 }
@@ -269,7 +269,7 @@ ul.ellipsesMenu {
     color: #6c757d;
   }
   .count {
-    font-size: 0.85em;
+    font-size: var(--yp-font-small);
   }
   .reactEmoji {
     display: inline-block;
@@ -280,8 +280,7 @@ ul.ellipsesMenu {
   }
 }
 .commentThread {
-  margin-left: 5em;
-  border-left: 2px solid var(--yp-secondary);
+  margin-left: clamp(12px, 5vw, 5em);
 }
 .commentItem {
   padding: 0.75em;
@@ -345,7 +344,7 @@ ul.ellipsesMenu {
   }
 }
 .commentDate {
-  font-size: 0.8em;
+  font-size: var(--yp-font-small);
   opacity: 0.7;
 }
 .commentContent {
@@ -406,7 +405,7 @@ ul.ellipsesMenu {
   border-radius: 0.25em;
   color: var(--yp-text);
   text-decoration: none;
-  font-size: 0.85em;
+  font-size: var(--yp-font-small);
   &:hover {
     background: var(--yp-quaternary);
   }
@@ -527,13 +526,12 @@ ul.ellipsesMenu {
   position: absolute;
   z-index: 1000;
   border-radius: 0.5em;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  border: 1px solid var(--yp-primary);
   background: var(--yp-tertiary);
   padding: 0.75em;
   min-width: 200px;
   max-height: 80vh;
   overflow-y: auto;
-  @include global.dark-scrollbar;
 }
 .addReactionBtn {
   display: flex;
@@ -547,7 +545,7 @@ ul.ellipsesMenu {
   border: none;
   border-radius: 0.5em;
   cursor: pointer;
-  font-size: 0.9em;
+  font-size: var(--yp-font-small);
   transition: background 0.2s ease;
   &:hover {
     background: var(--yp-quaternary);
@@ -561,7 +559,7 @@ ul.ellipsesMenu {
   z-index: 10000;
   border-radius: 0.5em;
   overflow: hidden;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  border: 1px solid var(--yp-primary);
 }
 .existingReactions {
   display: flex;
@@ -584,7 +582,7 @@ ul.ellipsesMenu {
     font-size: 1.2em;
   }
   .count {
-    font-size: 0.8em;
+    font-size: var(--yp-font-small);
   }
 }
 .postPreviewCard {
@@ -614,12 +612,12 @@ ul.ellipsesMenu {
     font-weight: 500;
   }
   .previewDate {
-    font-size: 0.8em;
+    font-size: var(--yp-font-small);
     opacity: 0.7;
     margin-left: auto;
   }
   .previewText {
-    font-size: 0.95em;
+    font-size: 1rem;
     max-height: 100px;
     overflow: hidden;
   }
@@ -640,10 +638,9 @@ ul.ellipsesMenu {
 .commentThreadPreview {
   margin-top: 0.5em;
   padding-left: 0.5em;
-  border-left: 2px solid var(--yp-quaternary);
 }
 .threadPreviewCount {
-  font-size: 0.8em;
+  font-size: var(--yp-font-small);
   font-weight: 500;
   opacity: 0.7;
   padding-bottom: 0.25em;
@@ -670,11 +667,11 @@ ul.ellipsesMenu {
   object-fit: cover;
 }
 .previewCommentAuthor {
-  font-size: 0.85em;
+  font-size: var(--yp-font-small);
   font-weight: 500;
 }
 .previewCommentDate {
-  font-size: 0.7em;
+  font-size: var(--yp-font-caption);
   opacity: 0.6;
   margin-left: auto;
 }
@@ -682,7 +679,7 @@ ul.ellipsesMenu {
   padding-left: 1.8em;
 }
 .previewCommentContent {
-  font-size: 0.9em;
+  font-size: var(--yp-font-small);
   line-height: 1.3;
   &.collapsed {
     display: -webkit-box;
@@ -692,7 +689,7 @@ ul.ellipsesMenu {
   }
 }
 .previewExpandBtn {
-  font-size: 0.75em;
+  font-size: var(--yp-font-caption);
   color: var(--yp-quaternary);
   cursor: pointer;
   &:hover {
@@ -703,7 +700,7 @@ ul.ellipsesMenu {
   margin-left: 1.8em;
   padding: 0.15em 0;
   gap: 1em;
-  font-size: 0.85em;
+  font-size: var(--yp-font-small);
 }
 @media(max-width: 704px) {
   .postCard {

@@ -48,7 +48,7 @@
   }
   &[aria-current] {
     background: var(--yp-secondary);
-    box-shadow: inset 3px 0 var(--yp-quaternary);
+    font-weight: 650;
   }
 }
 .menuClose:hover, .menuItemA:hover {
@@ -61,7 +61,7 @@
   padding: 12px 16px;
   font-weight: 550;
   i {
-    font-size: 1.2rem;
+    font-size: var(--yp-font-heading);
     line-height: 1;
     color: var(--yp-quaternary);
   }

@@ -33,7 +33,7 @@
 }
 
 .filesTitle {
-  font-size: 1.65rem;
+  font-size: var(--yp-font-title);
   letter-spacing: -.025em;
   font-weight: 650;
   color: var(--yp-text);
@@ -107,7 +107,7 @@
 .filesInfoValue {
   color: var(--yp-text);
   display: block;
-  font-size: 0.9rem;
+  font-size: var(--yp-font-small);
   overflow-wrap: anywhere;
 }
 
@@ -153,7 +153,7 @@ a.filesInfoValue {
   --bs-table-border-color: var(--yp-primary);
   margin: 0;
   --bs-table-hover-color: var(--yp-text);
-  font-size: 0.86rem;
+  font-size: var(--yp-font-small);
   min-width: 100%;
   table-layout: auto;
   width: max-content;
@@ -215,7 +215,7 @@ a.filesInfoValue {
 .filesSortArrow {
   display: inline-block;
   margin-left: 0.35rem;
-  min-width: 0.65rem;
+  width: 1em;
 }
 
 .filesCidLink {
@@ -247,7 +247,6 @@ a.filesInfoValue {
   border-radius: 0.75rem;
   border-style: solid;
   border-width: 1px;
-  box-shadow: 0 0.8rem 1.75rem rgba(0, 0, 0, 0.35);
   min-width: 11rem;
   padding: 0.45rem 0;
 }
@@ -272,7 +271,7 @@ a.filesInfoValue {
 
 .filesActionDropdownIcon {
   display: inline-flex;
-  font-size: 0.95rem;
+  font-size: 1rem;
   justify-content: center;
   line-height: 1;
   min-width: 1.25rem;
@@ -306,7 +305,6 @@ a.filesInfoValue {
   background: rgba(49, 49, 49, 0.96);
   border: 1px solid rgba(211, 211, 211, 0.35);
   border-radius: 0.75rem;
-  box-shadow: 0 0.75rem 1.5rem rgba(0, 0, 0, 0.35);
   max-width: 16rem;
   opacity: 0;
   padding: 0.6rem;
@@ -333,7 +331,7 @@ a.filesInfoValue {
 
 .filesPreviewMeta {
   color: var(--yp-text);
-  font-size: 0.8rem;
+  font-size: var(--yp-font-small);
 }
 
 .filesPreviewName {

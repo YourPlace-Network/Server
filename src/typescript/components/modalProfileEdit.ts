@@ -111,27 +111,14 @@ export async function showProfileEditModal() {
         function isGatewayUploadEnabled(): boolean {
             return isGatewayMode() && DOM.gatewayMintEnabled?.value === "true";
         }
-        function showGatewayAvatarMessage() {
-            let message = "To change your avatar, you must:<br><br>";
-            message += "• <a href='https://yourplace.network/download' target='_blank'>Download the YourPlace app</a> to host files yourself<br><br>";
-            DOM.modalProfileEdit.addEventListener("hidden.bs.modal", () => {
-                ShowDialogModalHTML(message);
-            }, {once: true});
-            getModalInstance().hide();
-        }
-        function showGatewayBannerMessage() {
-            let message = "To change your banner, you must:<br><br>";
-            message += "• <a href='https://yourplace.network/download' target='_blank'>Download the YourPlace app</a> to host files yourself<br><br>";
-            DOM.modalProfileEdit.addEventListener("hidden.bs.modal", () => {
-                ShowDialogModalHTML(message);
-            }, {once: true});
-            getModalInstance().hide();
+        function showGatewayUploadMessage() {
+            ShowDialogModalHTML("<a href='https://yourplace.network/download' target='_blank'>Download YourPlace</a> to upload a profile image.");
         }
         function hideModalAndShowToast() {
             DOM.modalProfileEdit.addEventListener("hidden.bs.modal", () => {
                 const modalBackdrops = document.querySelectorAll(".modal-backdrop");
                 modalBackdrops.forEach(backdrop => backdrop.remove());
-                ShowToastWithDelay("Your profile update should show up shortly. Please wait for it to spread through the network.", 10000);
+                ShowToastWithDelay("Your profile update may take a few minutes to appear.", 10000);
             }, {once: true});
             getModalInstance().hide();
         }
@@ -141,11 +128,9 @@ export async function showProfileEditModal() {
                 DOM.inputBot.checked = true;
                 return;
             }
-            getModalInstance().hide();
-            let confirmed = await ShowModalYesNoHTML("<span class=\"account-flag-confirm\">Flag this account as a Bot?<br>This action is permanent and cannot be undone.</span>");
+            const confirmed = await ShowModalYesNoHTML("<span class=\"account-flag-confirm\">Mark this account as a bot?<br>This cannot be undone.</span>", "Mark as a bot");
             if (!confirmed) {
                 DOM.inputBot.checked = false;
-                getModalInstance().show();
                 return;
             }
             try {
@@ -240,11 +225,9 @@ export async function showProfileEditModal() {
                 DOM.inputNsfw.checked = true;
                 return;
             }
-            getModalInstance().hide();
-            let confirmed = await ShowModalYesNoHTML("<span class=\"account-flag-confirm\">Flag this account as NSFW?<br>This action is permanent and cannot be undone.</span>");
+            const confirmed = await ShowModalYesNoHTML("<span class=\"account-flag-confirm\">Mark this account as NSFW?<br>This cannot be undone.</span>", "Mark as NSFW");
             if (!confirmed) {
                 DOM.inputNsfw.checked = false;
-                getModalInstance().show();
                 return;
             }
             try {
@@ -386,7 +369,7 @@ export async function showProfileEditModal() {
                 if (isGatewayMode() && !isGatewayUploadEnabled()) {
                     e.preventDefault();
                     e.stopPropagation();
-                    showGatewayAvatarMessage();
+                    showGatewayUploadMessage();
                 }
             });
         }
@@ -394,7 +377,7 @@ export async function showProfileEditModal() {
             if (isGatewayMode() && !isGatewayUploadEnabled()) {
                 e.preventDefault();
                 e.stopPropagation();
-                showGatewayAvatarMessage();
+                showGatewayUploadMessage();
             }
         });
         DOM.inputAvatar.addEventListener("change", () => {
@@ -411,7 +394,7 @@ export async function showProfileEditModal() {
                 if (isGatewayMode()) {
                     e.preventDefault();
                     e.stopPropagation();
-                    showGatewayBannerMessage();
+                    showGatewayUploadMessage();
                 }
             });
         }
@@ -419,7 +402,7 @@ export async function showProfileEditModal() {
             if (isGatewayMode()) {
                 e.preventDefault();
                 e.stopPropagation();
-                showGatewayBannerMessage();
+                showGatewayUploadMessage();
             }
         });
         DOM.inputBanner.addEventListener("change", () => {

@@ -5,32 +5,25 @@
     <main class="container homeContainer">
         <header class="homeMasthead">
             <a href="/" class="homeWordmark" aria-label="YourPlace home"><img class="img-fluid" src="/static/image/yourplace-banner-alpha.svg" alt="YourPlace"></a>
-            <p class="homeEyebrow">A distributed social network</p>
         </header>
         <section class="homeIntro" aria-labelledby="homeTitle">
-            <div class="homeTerminalBar"><span>yourplace / community</span></div>
             <div class="homeTerminalIntro">
                 <div class="homeTerminalCopy">
-                    <p class="homeEdition">&gt; A place of your own</p>
                     {{if .isCookieAuthenticated}}
-                    <h1 id="homeTitle" class="homeTitle homeTitlePersonal">Welcome back<br><span>to your people.</span></h1>
+                    <h1 id="homeTitle" class="homeTitle homeTitlePersonal">Welcome back</h1>
                     {{else}}
-                    <h1 id="homeTitle" class="homeTitle">The web is ours<br><span>to make.</span></h1>
+                    <h1 id="homeTitle" class="homeTitle">Explore <span>YourPlace</span></h1>
                     {{end}}
-                    <p class="homeSubtitle">Find people. Share ideas. Make yourself at home.</p>
                 </div>
                 <div class="homeAsciiPanel">
                     <pre id="homeAsciiArt" aria-hidden="true"><span id="homeAsciiAccent"></span><span id="homeAsciiStructure"></span></pre>
-                    <div class="homeAsciiCaption">
-                        <span aria-hidden="true">[ independent by nature ]</span>
-                    </div>
                 </div>
             </div>
             <div id="searchDiv" role="search">
                 <label for="searchInput" class="visually-hidden">Search posts, people, names, or addresses</label>
                 <div id="searchInputWrapper" class="input-group">
                     <span class="input-group-text" aria-hidden="true"><i class="bi bi-search"></i></span>
-                    <input type="search" id="searchInput" class="form-control" placeholder="Search posts and people…" maxlength="250" autocomplete="off" aria-controls="resultsDiv">
+                    <input type="search" id="searchInput" class="form-control" placeholder="Search posts and people..." maxlength="250" autocomplete="off" aria-controls="resultsDiv">
                     <button id="searchClearBtn" class="btn homeButton" type="button" aria-label="Clear search" hidden><i class="bi bi-x-lg" aria-hidden="true"></i></button>
                 </div>
             </div>
@@ -71,7 +64,7 @@
                         </div>
                         <div id="publicPostsDiv"></div>
                         <div id="publicStatus" class="homeStatus" role="status"></div>
-                        <button id="publicLoadMoreBtn" class="btn homeButton homeLoadMore" type="button" hidden>Load more ↓</button>
+                        <button id="publicLoadMoreBtn" class="btn homeButton homeLoadMore" type="button" hidden>Load more</button>
                     </section>
                     {{if .isCookieAuthenticated}}
                     <section id="followersFeedSection" class="tab-pane active" role="tabpanel" aria-labelledby="feedTab" tabindex="0">
@@ -85,7 +78,7 @@
                         <div id="followersFeedDiv" class="feedScrollWindow"></div>
                         <div id="feedStatus" class="homeStatus" role="status"></div>
                         <button id="feedRetryBtn" class="btn homeButton" type="button" hidden>Retry feed</button>
-                        <button id="feedDiscoverBtn" class="btn homeButton" type="button" hidden>Discover people and posts ↗</button>
+                        <button id="feedDiscoverBtn" class="btn homeButton" type="button" hidden>Discover</button>
                     </section>
                 </div>
             </section>

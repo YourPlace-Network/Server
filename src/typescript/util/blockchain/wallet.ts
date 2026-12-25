@@ -1241,7 +1241,7 @@ export async function WalletFollowUser(toAddress: string, toBlockchain: string):
     let wallet = GetWallet()!;
     let loggedInAddress = GetAddress()!;
     if (toAddress === loggedInAddress) {
-        ShowDialogModal("You can't follow yourself, silly :D How did you even do that??");
+        ShowDialogModal("You can't follow yourself.");
         return "";
     }
     switch (wallet) {
@@ -1272,7 +1272,7 @@ export async function WalletUnfollowUser(toAddress: string, toBlockchain: string
     let wallet = GetWallet()!;
     let loggedInAddress = GetAddress()!;
     if (toAddress === loggedInAddress) {
-        ShowDialogModal("You can't unfollow yourself, silly :D How did you even do that??");
+        ShowDialogModal("You can't unfollow yourself.");
         return "";
     }
     switch (wallet) {
@@ -1410,9 +1410,7 @@ export function OnRampFiat(address: string, blockchain: string) {
         "<div>" +
             "<p>Your wallet has insufficient funds to complete this transaction</p>" +
             "<div class='onramp-buy-btn-wrap'>" +
-                "<div class='onramp-arrow onramp-arrow-right'></div>" +
                 "<button class='onramp-buy-btn' id='onRampBuyBtn'>Buy Crypto</button>" +
-                "<div class='onramp-arrow onramp-arrow-left'></div>" +
             "</div>" +
             "<div>Address:</div>" +
             "<div class='onRampAddressRow'><span id='onRampAddress' class='onRampAddress'>" + address + "</span><i class='bi bi-copy clickable onRampAddressCopy' id='onRampAddressCopy'></i></div>" +

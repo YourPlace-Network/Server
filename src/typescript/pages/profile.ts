@@ -5,7 +5,7 @@ import "../components/addPost";
 import "../components/mintNFT";
 import "../components/modalDialog";
 import "../components/modalFileUpload";
-import "../components/modalYesNo";
+import {ShowModalYesNo} from "../components/modalYesNo";
 import "../components/scrollTop";
 import "../components/menu";
 import {LogError, LogInfo} from "../util/log";
@@ -22,7 +22,6 @@ import {CreateCollectibleCard, getBlockchainIconPath, getBlockchainUrl, processT
 import {IsValidURL, IsValidIpfsCid, IsValidBaseAddress, IsValidAlgoAddress, XSSSanitizeUrl, XSSSanitizeValue} from "../util/security";
 import {ApplyIpfsImageLoadPolicy, CIDToSubdomainURL, loadImageWithTimeout, getIpfsAvatarUrl} from "../util/ipfs";
 import {IsGatewayMode, IsLandingPreview} from "../util/miscellaneous";
-import {ShowDialogModalWithCallback} from "../components/modalDialog";
 import {ShowToast} from "../components/toast";
 import {InitWelcomeNFT} from "../components/welcomeNFT";
 import {IsSpotifyConnected, IsValidSpotifyUrl, MountSpotifyConnectPill, MountSpotifyEmbed, MountSpotifyFullPlayer} from "../services/spotify";
@@ -1110,7 +1109,7 @@ type ProfileFileRow = {
                 const tokenId = (card.querySelector(".collectibleTokenId") as HTMLInputElement).value;
                 const blockchain = (card.querySelector(".collectibleBlockchain") as HTMLInputElement).value;
                 const contract = (card.querySelector(".collectibleContractAddress") as HTMLInputElement).value;
-                ShowDialogModalWithCallback("Are you sure you want to burn this Collectible? This cannot be undone.", async () => {
+                if (await ShowModalYesNo("Burn this collectible? This cannot be undone.", "Burn")) {
                     const success = await WalletBurnCollectible(tokenId, blockchain, contract);
                     if (success) {
                         ShowToast("Collectible burned");
@@ -1118,7 +1117,7 @@ type ProfileFileRow = {
                     } else {
                         ShowToast("Failed to burn collectible");
                     }
-                });
+                }
                 return;
             }
             const sendBtn = (e.target as HTMLElement).closest(".collectibleSendBtn");
@@ -1200,7 +1199,7 @@ type ProfileFileRow = {
                         ShowToast("Failed to transfer collectible");
                     }
                     transferConfirmBtn.disabled = false;
-                    transferConfirmBtn.textContent = "Confirm";
+                    transferConfirmBtn.textContent = "Transfer";
                 };
                 transferConfirmBtn.onclick = confirmHandler;
                 const transferModalEl = document.getElementById("modalTransferNFT")!;

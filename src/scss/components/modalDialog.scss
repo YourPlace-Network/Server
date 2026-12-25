@@ -1,4 +1,13 @@
 @use "../global";
+.dialogNotice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem;
+    overflow-wrap: anywhere;
+    border-bottom: 1px solid var(--yp-primary);
+}
 .modalBodyLeft {
     display: block;
     text-align: left;
@@ -33,20 +42,6 @@
             color: var(--yp-link);
         }
     }
-    .onramp-arrow {
-        width: 0;
-        height: 0;
-        border-top: 12px solid transparent;
-        border-bottom: 12px solid transparent;
-    }
-    .onramp-arrow-left {
-        border-right: 20px solid var(--yp-success);
-        animation: onrampBobLeft 1s ease-in-out infinite;
-    }
-    .onramp-arrow-right {
-        border-left: 20px solid var(--yp-success);
-        animation: onrampBobRight 1s ease-in-out infinite;
-    }
     .onramp-buy-btn {
         display: inline-block;
         padding: 0.5rem 1.5rem;
@@ -69,12 +64,4 @@
         margin-bottom: 1em;
         justify-content: center;
     }
-}
-@keyframes onrampBobLeft {
-    0%, 100% { transform: translateX(0); }
-    50% { transform: translateX(-10px); }
-}
-@keyframes onrampBobRight {
-    0%, 100% { transform: translateX(0); }
-    50% { transform: translateX(10px); }
 }

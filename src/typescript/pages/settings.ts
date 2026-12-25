@@ -371,15 +371,8 @@ import {InitNFTSettings} from "../components/nftSettings";
                 DOM.baseIndexerCachedPercent.textContent = cachedPercentage.toString() + "%";
                 DOM.baseIndexerBlocksIndexed.textContent = tailToHeadRange.toLocaleString();
                 DOM.baseIndexerBlocksTotal.textContent = totalRange.toLocaleString();
-                if (cachedPercentage === 100) {
-                    DOM.baseIndexerProgressCached.classList.remove("progress-bar-striped", "progress-bar-animated");
-                    DOM.baseIndexerProgressCached.classList.add("bg-success");
-                    DOM.baseIndexerCachedPercent.classList.add("indexerComplete");
-                } else {
-                    DOM.baseIndexerProgressCached.classList.add("progress-bar-striped", "progress-bar-animated");
-                    DOM.baseIndexerProgressCached.classList.remove("bg-success");
-                    DOM.baseIndexerCachedPercent.classList.remove("indexerComplete");
-                }
+                DOM.baseIndexerProgressCached.classList.toggle("bg-success", cachedPercentage === 100);
+                DOM.baseIndexerCachedPercent.classList.toggle("indexerComplete", cachedPercentage === 100);
             } else {
                 console.error("Failed to get Base indexer progress");
             }
@@ -449,15 +442,8 @@ import {InitNFTSettings} from "../components/nftSettings";
                 DOM.algoIndexerCachedPercent.textContent = cachedPercentage.toString() + "%";
                 DOM.algoIndexerBlocksIndexed.textContent = tailToHeadRange.toLocaleString();
                 DOM.algoIndexerBlocksTotal.textContent = totalRange.toLocaleString();
-                if (cachedPercentage === 100) {
-                    DOM.algoIndexerProgressCached.classList.remove("progress-bar-striped", "progress-bar-animated");
-                    DOM.algoIndexerProgressCached.classList.add("bg-success");
-                    DOM.algoIndexerCachedPercent.classList.add("indexerComplete");
-                } else {
-                    DOM.algoIndexerProgressCached.classList.add("progress-bar-striped", "progress-bar-animated");
-                    DOM.algoIndexerProgressCached.classList.remove("bg-success");
-                    DOM.algoIndexerCachedPercent.classList.remove("indexerComplete");
-                }
+                DOM.algoIndexerProgressCached.classList.toggle("bg-success", cachedPercentage === 100);
+                DOM.algoIndexerCachedPercent.classList.toggle("indexerComplete", cachedPercentage === 100);
             } else {
                 console.error("Failed to get Algorand indexer progress");
             }
@@ -514,15 +500,8 @@ import {InitNFTSettings} from "../components/nftSettings";
                 DOM.ethereumIndexerCachedPercent.textContent = cachedPercentage.toString() + "%";
                 DOM.ethereumIndexerBlocksIndexed.textContent = tailToHeadRange.toLocaleString();
                 DOM.ethereumIndexerBlocksTotal.textContent = totalRange.toLocaleString();
-                if (cachedPercentage === 100) {
-                    DOM.ethereumIndexerProgressCached.classList.remove("progress-bar-striped", "progress-bar-animated");
-                    DOM.ethereumIndexerProgressCached.classList.add("bg-success");
-                    DOM.ethereumIndexerCachedPercent.classList.add("indexerComplete");
-                } else {
-                    DOM.ethereumIndexerProgressCached.classList.add("progress-bar-striped", "progress-bar-animated");
-                    DOM.ethereumIndexerProgressCached.classList.remove("bg-success");
-                    DOM.ethereumIndexerCachedPercent.classList.remove("indexerComplete");
-                }
+                DOM.ethereumIndexerProgressCached.classList.toggle("bg-success", cachedPercentage === 100);
+                DOM.ethereumIndexerCachedPercent.classList.toggle("indexerComplete", cachedPercentage === 100);
             } else {
                 console.error("Failed to get Ethereum indexer progress");
             }
@@ -641,6 +620,10 @@ import {InitNFTSettings} from "../components/nftSettings";
                 let status = DOMPurify.sanitize(response[1].status);
                 updateIndexerStatusLight(DOM.algoIndexerStatusLight, status, "Algorand");
             }
+        }
+        function confirmIndexerReset(network: string) {
+            return ShowModalYesNoHTML("⚠️ Reset the " + network + " indexer? ⚠️<br><br>" +
+                "Rebuilding the cache can take a long time and use a lot of data. Your profile, posts and personal data will stay intact.", "Reset");
         }
         function updateIndexerStatusLight(element: HTMLDivElement, status: string, blockchain: string) {
             let isActive = (status === "running" || status === "complete" || status === "pending");
@@ -897,7 +880,7 @@ import {InitNFTSettings} from "../components/nftSettings";
             }
         }
         async function setBaseIndexerReset() {
-            const confirmed = await ShowModalYesNoHTML("⚠️ Are you sure you want to reset the indexer? ⚠️<br><br>This will delete cached YourPlace data and re-index everything<br><br>It will take a long time and download a lot of data<br><br>Your personal data, posts, and profile <u>will not</u> be deleted");
+            const confirmed = await confirmIndexerReset("Base");
             if (confirmed) {
                 let response = await HttpPostJson("/settings/base/indexerReset",
                     {indexerReset: true}, DOM.csrfToken.value);
@@ -965,7 +948,7 @@ import {InitNFTSettings} from "../components/nftSettings";
             }
         }
         async function setAlgoIndexerReset() {
-            const confirmed = await ShowModalYesNoHTML("⚠️ Are you sure you want to reset the Algorand indexer? ⚠️<br><br>This will delete cached Algorand YourPlace data and re-index everything<br><br>It will take a long time and download a lot of data<br><br>Your personal data, posts, and profile <u>will not</u> be deleted");
+            const confirmed = await confirmIndexerReset("Algorand");
             if (confirmed) {
                 let response = await HttpPostJson("/settings/algorand/indexerReset",
                     {indexerReset: true}, DOM.csrfToken.value);
@@ -1033,7 +1016,7 @@ import {InitNFTSettings} from "../components/nftSettings";
             }
         }
         async function setEthereumIndexerReset() {
-            const confirmed = await ShowModalYesNoHTML("⚠️ Are you sure you want to reset the Ethereum indexer? ⚠️<br><br>This will delete cached Ethereum YourPlace data and re-index everything<br><br>It will take a long time and download a lot of data<br><br>Your personal data, posts, and profile <u>will not</u> be deleted");
+            const confirmed = await confirmIndexerReset("Ethereum");
             if (confirmed) {
                 let response = await HttpPostJson("/settings/ethereum/indexerReset",
                     {indexerReset: true}, DOM.csrfToken.value);
@@ -1215,13 +1198,13 @@ import {InitNFTSettings} from "../components/nftSettings";
             const uninstallHTML = "<span id=\"uninstallTitle\">Do you want to uninstall YourPlace? 🗑️</span><br>" +
                 "<div class=\"form-check form-switch uninstallCheck\">\n" +
                 "  <input class=\"form-check-input\" type=\"checkbox\" role=\"switch\" id=\"keepUploadFilesCheck\" checked>\n" +
-                "  <label class=\"form-check-label\" for=\"switchCheckDefault\">Keep Uploaded Files</label>\n" +
+                "  <label class=\"form-check-label\" for=\"keepUploadFilesCheck\">Keep Uploaded Files</label>\n" +
                 "</div>" +
                 "<div class=\"form-check form-switch uninstallCheck\">\n" +
                 "  <input class=\"form-check-input\" type=\"checkbox\" role=\"switch\" id=\"keepBlockchainDataCheck\">\n" +
-                "  <label class=\"form-check-label\" for=\"switchCheckDefault\">Keep Blockchain Data</label>\n" +
+                "  <label class=\"form-check-label\" for=\"keepBlockchainDataCheck\">Keep Blockchain Data</label>\n" +
                 "</div>";
-            const confirmed = await ShowModalYesNoHTML(uninstallHTML);
+            const confirmed = await ShowModalYesNoHTML(uninstallHTML, "Uninstall");
             if (confirmed) {
                 let keepUploadFiles = (document.getElementById("keepUploadFilesCheck") as HTMLInputElement).checked;
                 let keepBlockchainData = (document.getElementById("keepBlockchainDataCheck") as HTMLInputElement).checked;
@@ -1587,13 +1570,10 @@ import {InitNFTSettings} from "../components/nftSettings";
                 return;
             }
             let confirmed = await ShowModalYesNoHTML(
-                "<b>Experimental Feature Warning</b><br><br>" +
-                "This screen scraping feature is <b>experimental</b> and may cause issues with your X.com account, " +
-                "including but not limited to account suspension or termination.<br><br>" +
-                "We recommend purchasing <a href='https://developer.x.com/en/portal/products' target='_blank'>Basic or Pro API access</a> " +
-                "for reliable feed aggregation.<br><br>" +
-                "By proceeding, you accept all responsibility for its use.<br><br>" +
-                "Do you wish to continue?"
+                "Screen scraping is experimental. X.com may suspend or close your account. " +
+                "For reliable feed updates, use <a href='https://developer.x.com/en/portal/products' target='_blank'>Basic or Pro API access</a>.<br><br>" +
+                "By continuing, you accept responsibility for using this feature.",
+                "Save credentials"
             );
             if (!confirmed) {
                 await removeXcomScrapeCredentials();

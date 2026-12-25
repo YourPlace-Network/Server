@@ -5,13 +5,13 @@
         margin: 0;
         max-width: none;
         min-height: 100vh;
-        width: 100vw;
+        width: 100%;
     }
     .modal-content {
         background-color: rgba(0, 0, 0, 0.92);
         border: none;
         min-height: 100vh;
-        width: 100vw;
+        width: 100%;
     }
     .modal-body {
         align-items: center;
@@ -129,7 +129,6 @@
     }
     .carousel-control-prev-icon,
     .carousel-control-next-icon {
-        filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8));
         height: 2rem;
         width: 2rem;
     }

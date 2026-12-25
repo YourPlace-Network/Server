@@ -6,22 +6,10 @@
 .edit-profile-save-btn {
   height: 2.31em;
 }
-#btnDescriptionSave {
-  position: relative;
-  margin-top: -5.7em;
-  margin-left: calc(100% - 3.5em);
-  height: 4em;
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-}
 #inputDescription {
   height: 4em;
   resize: none;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  overflow-y: scroll;
-  box-sizing: border-box;
-  padding-right: 3em;
+  overflow-y: auto;
 }
 .editInput {
   margin-bottom: 0;
@@ -31,9 +19,6 @@
 }
 #ageWarning {
   font-size: .7em;
-}
-#inputDescriptionDiv {
-  height: 4.5em;
 }
 #inputVertical {
   max-height: 200px;
@@ -60,7 +45,7 @@
   gap: 0.5em;
   justify-content: space-between;
   label {
-    font-size: 0.85em;
+    font-size: var(--yp-font-small);
     min-width: 70px;
   }
   input[type="color"] {

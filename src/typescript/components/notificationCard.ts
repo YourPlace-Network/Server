@@ -1,4 +1,5 @@
 import "../../scss/components/notificationCard.scss";
+import {linkRow} from "../util/domFactory";
 import {XSSSanitizeValue} from "../util/security";
 import {WalletGetCachedName} from "../util/blockchain/wallet";
 
@@ -34,8 +35,10 @@ export function CreateNotificationCard(notification: UserNotification, onDismiss
         let postLink = document.createElement("a");
         postLink.href = `/post/${XSSSanitizeValue(notification.fromBlockchain)}/${XSSSanitizeValue(notification.targetTxHash)}`;
         postLink.textContent = "View post";
-        postLink.style.marginLeft = "0.3em";
-        messageDiv.appendChild(postLink);
+        messageDiv.append(" ", postLink);
+        linkRow(card, postLink);
+    } else {
+        linkRow(card, addressSpan);
     }
     let timeDiv = document.createElement("div");
     timeDiv.className = "notificationCardTime";

@@ -39,7 +39,7 @@ a.profileCard {
   color: var(--yp-text);
 }
 .profileCardAddress {
-  font-size: 0.7em;
+  font-size: var(--yp-font-caption);
   color: var(--yp-text);
   opacity: 0.8;
   padding-left: 0.5em;

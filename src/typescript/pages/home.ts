@@ -13,7 +13,6 @@ import {baseGetEnsAddress} from "../util/blockchain/base";
 import {algoGetNfdAddress} from "../util/blockchain/algorand";
 import {ethereumGetEnsAddress} from "../util/blockchain/ethereum";
 import {ApplyIpfsImageLoadPolicy, CIDToSubdomainURL, getIpfsAvatarUrl} from "../util/ipfs";
-import {getBlockchainIconPath} from "../util/domFactory";
 import {ShowNotifications} from "../util/notifications";
 import {CreateXcomCard} from "../components/xcomOEmbedCard";
 
@@ -42,7 +41,6 @@ import {CreateXcomCard} from "../components/xcomOEmbedCard";
             searchDiv: document.getElementById("searchDiv")!,
             searchInput: document.getElementById("searchInput")! as HTMLInputElement,
             topicList: document.getElementById("topicList")!,
-            trendingTopicsDiv: document.getElementById("trendingTopicsDiv")!,
         };
         const authenticated = DOM.isCookieAuthenticated.value === "true";
         const FEED_PAGE_SIZE = 5;
@@ -137,7 +135,7 @@ import {CreateXcomCard} from "../components/xcomOEmbedCard";
                 const pendingCards: HTMLDivElement[] = [];
                 for (const item of feedItems) {
                     if (item.type === "native") {
-                        item.data.author = WalletGetCachedName(item.data.blockchain, item.data.address) || "Loading…";
+                        item.data.author = WalletGetCachedName(item.data.blockchain, item.data.address) || "Loading...";
                         item.data.avatarSrc = "/static/image/avatar.svg";
                         let postDiv = await CreatePostCard(item.data);
                         pendingCards.push(postDiv);
@@ -162,7 +160,7 @@ import {CreateXcomCard} from "../components/xcomOEmbedCard";
                 feedOffset = offset + page.length;
                 feedHasMore = results.length > limit || feedResp[1].hasMore === true;
                 DOM.feedStatus.textContent = DOM.followersFeedDiv.childElementCount ? "" :
-                    authenticated ? "Your feed is quiet. Follow someone in Discover people to get started." : "No public posts yet. Be the first to share one.";
+                    authenticated ? "Follow people to see their posts here." : "No public posts yet.";
                 if (!DOM.followersFeedDiv.childElementCount) {
                     const icon = document.createElement("i");
                     icon.className = "bi bi-inbox";
@@ -172,7 +170,7 @@ import {CreateXcomCard} from "../components/xcomOEmbedCard";
                 setupFeedObserver();
                 void hydrateCards(pendingCards, posts);
             } catch (error) {
-                if (mode !== "check") DOM.feedStatus.textContent = "Couldn’t load posts. Refresh to try again.";
+                if (mode !== "check") DOM.feedStatus.textContent = "Couldn't load posts.";
                 console.error("Error loading feed:", error);
             } finally {
                 feedLoading = false;
@@ -197,37 +195,24 @@ import {CreateXcomCard} from "../components/xcomOEmbedCard";
                 }
             } catch (error) {
                 DOM.discoverRandomRow.querySelectorAll(".skeletonCard").forEach(card => card.remove());
-                DOM.discoverStatus.textContent = "Couldn’t load profiles. Shuffle to try again.";
+                DOM.discoverStatus.textContent = "Couldn't load profiles.";
             } finally {
                 DOM.discoverRandomRefreshBtn.disabled = false;
             }
-        }
-        async function createHomeProfile(profile: any) {
-            const card = await CreateProfileCard(profile);
-            const icon = getBlockchainIconPath(profile.blockchain);
-            if (icon) {
-                const badge = document.createElement("img");
-                badge.className = "profileChain";
-                badge.src = icon;
-                badge.alt = profile.blockchain;
-                badge.title = profile.blockchain;
-                card.querySelector(".profileCardAvatar")?.appendChild(badge);
-            }
-            return card;
         }
         async function populateDiscoverRow(row: HTMLElement, profiles: any[]) {
             const cards = [];
             for (const profile of Array.isArray(profiles) ? profiles.slice(0, 5) : []) {
                 if (!isValidProfile(profile)) continue;
-                profile.name = WalletGetCachedName(profile.blockchain, profile.address) || "Loading…";
+                profile.name = WalletGetCachedName(profile.blockchain, profile.address) || "Loading...";
                 profile.avatarSrc = WalletGetCachedAvatar(profile.blockchain, profile.address) || "/static/image/avatar.svg";
                 profile.description = "";
-                const card = await createHomeProfile(profile);
+                const card = await CreateProfileCard(profile);
                 cards.push(card);
                 void FetchAndUpdateProfileCard(card, profile.blockchain, profile.address);
             }
             row.replaceChildren(...cards);
-            if (!cards.length) row.textContent = "No profiles here yet.";
+            if (!cards.length) row.textContent = "No profiles yet.";
             row.scrollLeft = 0;
         }
         function showTopics(posts: any[]) {
@@ -250,7 +235,6 @@ import {CreateXcomCard} from "../components/xcomOEmbedCard";
                 });
                 DOM.topicList.appendChild(button);
             }
-            DOM.trendingTopicsDiv.hidden = !DOM.topicList.childElementCount;
         }
         function updateCardAvatar(element: HTMLImageElement, avatarStr: string | null) {
             const defaultPath = "/static/image/avatar.svg";
@@ -444,7 +428,7 @@ import {CreateXcomCard} from "../components/xcomOEmbedCard";
                     profiles[i].resultType = "profile";
                     profiles[i].name = WalletGetCachedName(profiles[i].blockchain, profiles[i].address) || "Loading...";
                     profiles[i].avatarSrc = WalletGetCachedAvatar(profiles[i].blockchain, profiles[i].address) || "/static/image/avatar.svg";
-                    let profileDiv = await createHomeProfile(profiles[i]);
+                    let profileDiv = await CreateProfileCard(profiles[i]);
                     if (generation !== searchGeneration) return;
                     if (i >= SEARCH_PROFILES_VISIBLE) {
                         profileDiv.classList.add("searchProfileHidden");

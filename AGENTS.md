@@ -85,6 +85,26 @@ Project instructions for Codex in this repository.
 - Do not use any hardcoded IPFS gateway or blockchain URLS in the codebase. Use existing helpers to generate URLs based on configuration and context. Do not hardcode any 3rd party URLs in the codebase and do not remove any existing ones.
 - Do not create or edit files when creating an implementation plan.
 
+## UI Design
+
+- Preserve the existing color themes. Use solid fills and crisp focus outlines. Avoid glows and gradients.
+- Use the existing icon library for new icons. Keep existing emojis.
+- Show status dots only for real, measured states.
+- Skip eyebrow labels above headings.
+- Keep scrollbars visible when needed, usable and consistent with the theme. Fix unintended overflow.
+- Use the shortest clear action label for each button. Never label a button `Submit`.
+- Use a small, shared set of font sizes.
+- Avoid unusual characters and decorative symbols in copy.
+- Use real numbers. Show a loading or unavailable state until data arrives.
+- Reuse existing components.
+- Avoid colored left borders.
+- Remove redundant text.
+- Never stack modals. Keep follow-up steps, confirmations and errors in the open dialog.
+- Write plain copy.
+- Reserve badges for exceptions.
+- Reserve space for loading content and controls to prevent layout shifts, especially on mobile.
+- Make the full row clickable when it has a primary action. Preserve keyboard access and independent controls.
+
 ## Prefer
 
 - Prefer project-native implementations over new third-party libraries unless the dependency is already established in the repo.

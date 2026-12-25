@@ -473,7 +473,7 @@ import {CreateXcomCard} from "../components/xcomOEmbedCard";
             profilesLoading = true;
             DOM.discoverRandomRefreshBtn.disabled = true;
             DOM.discoverRetryBtn.hidden = true;
-            DOM.discoverStatus.textContent = "Loading profiles…";
+            DOM.discoverStatus.textContent = "Loading profiles...";
             try {
                 const resp = await HttpGetJson(randomOnly ? "/discover/random" : "/discover");
                 if (resp[0] !== 200 || !resp[1]) throw new Error("Could not load profiles");
@@ -503,7 +503,7 @@ import {CreateXcomCard} from "../components/xcomOEmbedCard";
             DOM.feedRefreshBtn.disabled = true;
             DOM.feedRetryBtn.hidden = true;
             DOM.feedDiscoverBtn.hidden = true;
-            DOM.feedStatus.textContent = mode === "refresh" ? "" : "Loading your feed…";
+            DOM.feedStatus.textContent = mode === "refresh" ? "" : "Loading your feed...";
             try {
                 const userAddress = GetAddress();
                 const userBlockchain = GetChain();
@@ -643,7 +643,7 @@ import {CreateXcomCard} from "../components/xcomOEmbedCard";
             publicLoading = true;
             DOM.publicRefreshBtn.disabled = true;
             DOM.publicLoadMoreBtn.disabled = true;
-            DOM.publicStatus.textContent = "Loading public posts…";
+            DOM.publicStatus.textContent = "Loading public posts...";
             if (reset) {
                 publicOffset = 0;
                 publicHasMore = true;
@@ -669,7 +669,7 @@ import {CreateXcomCard} from "../components/xcomOEmbedCard";
                 publicHasMore = resp[1].hasMore === true;
                 publicInitialized = true;
                 DOM.publicStatus.textContent = publicPostKeys.size === 0 ? "No public posts yet. Explore people while the network catches up." : publicHasMore ? "" : "You’re all caught up.";
-                DOM.publicLoadMoreBtn.textContent = "Load more ↓";
+                DOM.publicLoadMoreBtn.textContent = "Load more";
                 DOM.publicLoadMoreBtn.hidden = !publicHasMore;
                 void hydrateCards(cards, freshPosts);
             } catch (error) {
@@ -706,7 +706,7 @@ import {CreateXcomCard} from "../components/xcomOEmbedCard";
                 profile.description = "";
                 const profileCard = await CreateProfileCard(profile);
                 linkLabel.className = "homeProfileLink";
-                linkLabel.textContent = "View profile ↗";
+                linkLabel.textContent = "View profile";
                 profileCard.appendChild(linkLabel);
                 col.appendChild(profileCard);
                 columns.push(col);

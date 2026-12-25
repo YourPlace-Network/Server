@@ -77,7 +77,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: .875rem;
+  font-size: var(--yp-font-small);
   color: var(--yp-muted);
 }
 #profileBlockchainLink {
@@ -104,7 +104,7 @@
 #profileMeta {
   flex-wrap: wrap;
   gap: 4px 16px;
-  font-size: .875rem;
+  font-size: var(--yp-font-small);
   color: var(--yp-muted);
 }
 .metaPair:not(.hidden) {
@@ -170,7 +170,7 @@ body.landingProfilePreview {
   &.iconOnly {
     .navBtn {
       flex: 1;
-      font-size: 1.1rem;
+      font-size: var(--yp-font-heading);
       i {
         margin: 0;
       }
@@ -239,7 +239,7 @@ body.landingProfilePreview {
 }
 #emptyContentDivPlaceHolder p {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--yp-font-heading);
   color: var(--yp-text);
 }
 // -------Edit Profile -------- //
@@ -298,13 +298,13 @@ input[type="file"] {
   }
   #addressDiv {
     gap: 4px;
-    font-size: .8125rem;
+    font-size: var(--yp-font-small);
   }
   .stat {
     flex-direction: column;
   }
   .statLabel {
-    font-size: .8125rem;
+    font-size: var(--yp-font-small);
   }
   #profileFilesActionsDiv {
     align-items: stretch;

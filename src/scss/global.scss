@@ -16,6 +16,10 @@ $colors: (
 );
 
 :root {
+        --yp-font-caption: .75rem;
+        --yp-font-small: .875rem;
+        --yp-font-heading: 1.2rem;
+        --yp-font-title: clamp(1.4rem, 3vw, 1.85rem);
         --yp-danger: #{map.get($colors, "danger")};
         --yp-dark: #{map.get($colors, "dark")};
         --yp-light: #{map.get($colors, "light")};
@@ -52,6 +56,8 @@ $accordion-bg: map.get($colors, "tertiary");
 $accordion-button-active-bg: map.get($colors, "primary");
 $accordion-button-active-color: map.get($colors, "text");
 $accordion-button-focus-box-shadow: none;
+$input-btn-focus-box-shadow: none;
+$btn-focus-box-shadow: none;
 $accordion-border-width: 0px;
 $tooltip-color: map.get($colors, "text");
 $btn-border-width: 0px;
@@ -64,7 +70,28 @@ $theme-colors: map-merge($theme-colors, $colors);
 
 /* Mixin and Pure CSS Styling */
 html {
-    scrollbar-gutter: stable;
+  scrollbar-gutter: stable;
+}
+* {
+  scrollbar-color: color-mix(in srgb, var(--yp-text) 60%, var(--yp-tertiary)) var(--yp-tertiary);
+  scrollbar-width: thin;
+}
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner {
+    background: var(--yp-tertiary);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--yp-text);
+    background: color-mix(in srgb, var(--yp-text) 60%, var(--yp-tertiary));
+    border-radius: 4px;
+    &:hover {
+      background: var(--yp-text);
+    }
+  }
 }
 html, body {
   min-height: 100%;
@@ -77,12 +104,10 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  overflow-y: scroll;
   --yp-muted: color-mix(in srgb, var(--yp-text) 84%, var(--yp-secondary));
   --corner-size: 48px;
   --corner-gap: 16px;
   --corner-clearance: calc(var(--corner-size) + 2 * var(--corner-gap));
-  background-image: radial-gradient(ellipse 46rem 22rem at 50% 0, color-mix(in srgb, var(--yp-quaternary) 12%, transparent), transparent);
   font-family: system-ui, sans-serif;
   padding-right: 0 !important;
 }
@@ -191,6 +216,18 @@ a {
   transform: scale(1);
   transition: transform 0.1s ease;
 }
+.btn:focus-visible, .form-check-input:focus-visible, .form-select:focus-visible, .form-control:focus-visible {
+  outline: 2px solid var(--yp-quaternary);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.linkedRow, .form-check-input:enabled, .form-check-input:enabled + .form-check-label {
+  cursor: pointer;
+}
+.form-check-input + .form-check-label:last-child {
+  display: block;
+  flex: 1;
+}
 .hidden {
   display: none;
 }
@@ -219,7 +256,7 @@ a {
     background: transparent;
     border: 0;
     flex: auto;
-    font-size: .8125rem;
+    font-size: var(--yp-font-small);
     font-weight: 550;
     white-space: nowrap;
     padding: 8px clamp(6px, .75vw, 10px);
@@ -310,7 +347,9 @@ a {
     }
     &:focus {
       border-color: var(--yp-quaternary);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--yp-quaternary) 20%, transparent);
+      box-shadow: none;
+      outline: 2px solid var(--yp-quaternary);
+      outline-offset: -2px;
     }
   }
 }
@@ -319,7 +358,7 @@ a {
   margin: 0 auto;
   padding: 28px var(--corner-clearance) 24px;
   font-weight: 650;
-  font-size: clamp(1.4rem, 3vw, 1.85rem);
+  font-size: var(--yp-font-title);
   letter-spacing: -.025em;
   i {
     margin-right: 10px;
@@ -341,7 +380,6 @@ a {
   align-items: center;
   justify-content: center;
   background: var(--yp-quaternary);
-  box-shadow: 0 4px 20px rgba(var(--bs-black-rgb), .25);
   line-height: 1;
   text-align: center;
   transition: filter .18s;
@@ -394,7 +432,7 @@ a {
 #footerText {
   text-align: center;
   color: var(--yp-muted);
-  font-size: 12px;
+  font-size: var(--yp-font-caption);
 }
 footer {
   flex-shrink: 0;
@@ -403,7 +441,7 @@ footer {
   padding: 0 16px;
   width: 100%;
   text-align: center;
-  font-size: 0.8em;
+  font-size: var(--yp-font-small);
   > p {
     margin: 0;
   }
@@ -445,23 +483,4 @@ footer {
 }
 .carousel-indicators [data-bs-target] {
   font-size: 0;
-}
-@mixin dark-scrollbar {
-  &::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
-  &::-webkit-scrollbar-track {
-    background: map-get($colors, "tertiary");
-    border-radius: 4px;
-  }
-  &::-webkit-scrollbar-thumb {
-    background: map-get($colors, "primary");
-    border-radius: 4px;
-    &:hover {
-      background: map-get($colors, "quaternary");
-    }
-  }
-  scrollbar-width: thin;
-  scrollbar-color: map-get($colors, "primary") map-get($colors, "tertiary");
 }

@@ -22,7 +22,6 @@ declare global { // Extend the window interface with public callback objects
 
     function main() {
         let DOM = {
-            loginModal: document.getElementById("loginModal")! as HTMLDivElement,
             csrfToken: (document.getElementById("csrfToken")! as HTMLInputElement).value,
             refreshBtn: document.getElementById("refreshBtn")! as HTMLButtonElement,
         }
@@ -36,7 +35,7 @@ declare global { // Extend the window interface with public callback objects
                 }
                 DisableDialogModalExit();
                 DisableDialogModalOkBtn();
-                ShowDialogModal("Success! 👍 Logging You In Now...");
+                ShowDialogModal("👍 Signing in...");
                 await Sleep(3000);
                 await Sleep(500); // Allow delay for cookie/context to be set
                 if (!await useRedirect()) {
@@ -56,10 +55,6 @@ declare global { // Extend the window interface with public callback objects
         }
 
         // --------- Event Handlers --------- //
-        DOM.loginModal.addEventListener("hide.bs.modal", e => { // Prevent the modal from being hidden
-            e.stopPropagation();
-            e.preventDefault();
-        });
         DOM.refreshBtn.addEventListener("click", () => {
             document.cookie.split(";").forEach(cookie => {
                 const name = cookie.split("=")[0].trim();

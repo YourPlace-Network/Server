@@ -1,5 +1,3 @@
-import {LogInfo} from "../util/log";
-
 window.bootstrap = require("bootstrap/dist/js/bootstrap.bundle");
 import DOMPurify from "dompurify";
 import "../../scss/components/modalDialog.scss"
@@ -18,42 +16,52 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 });
 
+function showMessage(message: string | DocumentFragment) {
+    const active = document.querySelector<HTMLElement>(".modal.show:not(#modalDialog)");
+    const content = active?.querySelector(".modal-content");
+    if (active && content) {
+        let notice = content.querySelector<HTMLElement>(".dialogNotice");
+        if (!notice) {
+            notice = document.createElement("div");
+            notice.className = "dialogNotice";
+            notice.setAttribute("role", "alert");
+            content.prepend(notice);
+            active.addEventListener("hidden.bs.modal", () => notice?.remove(), {once: true});
+        }
+        const body = document.createElement("div");
+        body.append(message);
+        const close = document.createElement("button");
+        close.type = "button";
+        close.className = "btn btn-secondary";
+        close.textContent = "Dismiss";
+        close.onclick = () => notice.remove();
+        notice.replaceChildren(body, close);
+        notice.scrollIntoView({block: "nearest"});
+        return;
+    }
+    document.getElementById("modalDialogContent")!.replaceChildren(message);
+    window.bootstrap.Modal.getOrCreateInstance(document.getElementById("modalDialog")!).show();
+}
+
 export function ShowDialogModal(message: string) {
-    document.getElementById("modalDialogContent")!.textContent = message;
-    let element = document.getElementById("modalDialog")!;
-    let modal = window.bootstrap.Modal.getOrCreateInstance(element);
-    modal.show();
+    showMessage(message);
 }
 export function ShowDialogModalHTML(message: string) {
-    document.getElementById("modalDialogContent")!.innerHTML = DOMPurify.sanitize(
-        message, {
-            USE_PROFILES: {html:true},
-            ADD_ATTR: ["target"],
-        }
-    );
-    let element = document.getElementById("modalDialog")!;
-    let modal = window.bootstrap.Modal.getOrCreateInstance(element);
-    modal.show();
-}
-export function ShowDialogModalHTMLUnsafe(message: string) {
-    LogInfo("Potentially Dangerous ShowDialogModalHTMLUnsafe() Used. Ensure that no user-controlled data can reach this function. Usage on this page: " + window.location.toString());
-    document.getElementById("modalDialogContent")!.innerHTML = message;
-    let element = document.getElementById("modalDialog")!;
-    let modal = window.bootstrap.Modal.getOrCreateInstance(element);
-    modal.show();
+    showMessage(DOMPurify.sanitize(message, {
+        USE_PROFILES: {html: true}, ADD_ATTR: ["target"], RETURN_DOM_FRAGMENT: true
+    }));
 }
 export function HideDialogModal() {
+    document.querySelector(".modal.show .dialogNotice")?.remove();
     let element = document.getElementById("modalDialog")!;
     let modal = window.bootstrap.Modal.getOrCreateInstance(element);
     if (element.contains(document.activeElement)) {
         (document.activeElement as HTMLElement).blur();
     }
     modal.hide();
-    document.querySelectorAll(".modal-backdrop").forEach(el => el.remove());
-    document.body.classList.remove("modal-open");
 }
 export function DisableDialogModalOkBtn() {
-    (document.getElementsByClassName("yp-modal-btn")[0]! as HTMLButtonElement).style.display = "none";
+    document.querySelector<HTMLButtonElement>("#modalDialog .yp-modal-btn")!.hidden = true;
 }
 export function DisableDialogModalExit() {
     let modalDialog = document.getElementById("modalDialog")! as HTMLDivElement;
@@ -65,22 +73,26 @@ export function DisableDialogModalExit() {
     modalDialog.attributes.setNamedItem(attributeKeyboard);
 }
 export function EnableDialogModalOkBtn() {
-    (document.getElementsByClassName("yp-modal-btn")[0]! as HTMLButtonElement).style.display = "block";
+    document.querySelector<HTMLButtonElement>("#modalDialog .yp-modal-btn")!.hidden = false;
 }
 export function EnableDialogModalExit() {
     let modalDialog = document.getElementById("modalDialog")! as HTMLDivElement;
     modalDialog.removeAttribute("data-bs-backdrop");
     modalDialog.removeAttribute("data-bs-keyboard");
 }
-export function ShowDialogModalWithCallback(message: string, onOk: () => void) {
+export function ShowDialogModalWithCallback(message: string, action: string, onOk: () => void) {
     document.getElementById("modalDialogContent")!.textContent = message;
     let element = document.getElementById("modalDialog")!;
     let okBtn = element.querySelector(".yp-modal-btn")! as HTMLButtonElement;
+    okBtn.textContent = action;
+    okBtn.hidden = false;
     DisableDialogModalExit();
     let modal = window.bootstrap.Modal.getOrCreateInstance(element);
     const handleOk = () => {
         okBtn.removeEventListener("click", handleOk);
+        okBtn.textContent = "Close";
         EnableDialogModalExit();
+        modal.hide();
         onOk();
     };
     okBtn.addEventListener("click", handleOk);

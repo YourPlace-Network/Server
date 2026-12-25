@@ -5,6 +5,7 @@ import "../components/menu";
 import "../components/modalDialog";
 import "../components/modalFileUpload";
 import "../components/modalYesNo";
+import {linkRow} from "../util/domFactory";
 import {ShowDialogModal} from "../components/modalDialog";
 import {ShowModalYesNo} from "../components/modalYesNo";
 import {GetAddress, GetChain, WalletDeleteFiles, WalletGetAvatar, WalletGetCachedAvatar, WalletPublishFiles} from "../util/blockchain/wallet";
@@ -163,7 +164,7 @@ type SortKey = "addedDate" | "cid" | "fileName" | "mimeType" | "size" | "visibil
                 openRenameModal(row);
             }, renameDisabledReason !== "", renameDisabledReason || "Rename file"));
             actionMenu.appendChild(createActionMenuButton("bi bi-trash", "Delete", async () => {
-                const confirmed = await ShowModalYesNo(`Delete ${row.fileName}?`, {centerContent: true});
+                const confirmed = await ShowModalYesNo(`Delete ${row.fileName}?`, "Delete", {centerContent: true});
                 if (!confirmed) {
                     return;
                 }
@@ -464,12 +465,6 @@ type SortKey = "addedDate" | "cid" | "fileName" | "mimeType" | "size" | "visibil
             }
             return left > right ? -1 : 1;
         }
-        function getSortArrow(headerSortKey: SortKey): string {
-            if (sortKey !== headerSortKey || sortDirection === null) {
-                return "";
-            }
-            return sortDirection === "asc" ? "↑" : "↓";
-        }
         function updateSortHeaders() {
             DOM.sortableHeaders.forEach((header) => {
                 const headerKey = header.dataset.sortKey as SortKey | undefined;
@@ -479,7 +474,10 @@ type SortKey = "addedDate" | "cid" | "fileName" | "mimeType" | "size" | "visibil
                 }
                 const isActive = sortKey === headerKey && sortDirection !== null;
                 header.classList.toggle("active", isActive);
-                arrow.textContent = getSortArrow(headerKey);
+                arrow.classList.toggle("bi-arrow-up", isActive && sortDirection === "asc");
+                arrow.classList.toggle("bi-arrow-down", isActive && sortDirection === "desc");
+                if (isActive) header.setAttribute("aria-sort", sortDirection === "asc" ? "ascending" : "descending");
+                else header.removeAttribute("aria-sort");
             });
         }
         function cycleSort(nextKey: SortKey) {
@@ -570,6 +568,7 @@ type SortKey = "addedDate" | "cid" | "fileName" | "mimeType" | "size" | "visibil
                 cidLink.textContent = row.cid;
                 cidLink.addEventListener("mouseenter", () => queuePreview(row, cidLink));
                 cidLink.addEventListener("mouseleave", hidePreview);
+                linkRow(tr, cidLink);
                 cidCell.appendChild(cidLink);
                 tr.appendChild(cidCell);
                 values.forEach(({className, value}) => {
