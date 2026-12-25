@@ -24,9 +24,8 @@ interface TipData {
             tipHashInput: document.getElementById("tipHash") as HTMLInputElement,
         }
         let currentTip: TipData | null = null;
-        let intervalId: NodeJS.Timeout;
-        let intervalTimeout = 30000;
-        let paused = false;
+        let intervalId: NodeJS.Timeout | undefined;
+        const intervalTimeout = 30000;
         let recentTipIndices: number[] = [];
         let tips: TipData[] = [];
 
@@ -66,27 +65,6 @@ interface TipData {
             }
             return null;
         }
-        function pause() {
-            LogInfo("Pause");
-            if (intervalId) {
-                clearInterval(intervalId);
-            }
-            paused = true;
-            DOM.pause.classList.add("pressed");
-            DOM.play.classList.remove("pressed");
-        }
-        function play() {
-            LogInfo("Play");
-            if (paused) {
-                if (intervalId) {
-                    clearInterval(intervalId);
-                }
-                intervalId = setInterval(reload, intervalTimeout);
-                paused = false;
-                DOM.play.classList.add("pressed");
-                DOM.pause.classList.remove("pressed");
-            }
-        }
         function randomInt(limit: number): number {
             return Math.floor(Math.random() * limit);
         }
@@ -102,6 +80,12 @@ interface TipData {
                 recentTipIndices.push(newIndex);
                 displayTip(tips[newIndex]);
             }
+        }
+        function setPlaying(playing: boolean) {
+            clearInterval(intervalId);
+            intervalId = playing ? setInterval(reload, intervalTimeout) : undefined;
+            DOM.play.setAttribute("aria-pressed", String(playing));
+            DOM.pause.setAttribute("aria-pressed", String(!playing));
         }
         function shareTip() {
             if (currentTip) {
@@ -125,13 +109,12 @@ interface TipData {
                     if (tipIndex >= 0) {
                         recentTipIndices.push(tipIndex);
                     }
-                    pause();
+                    setPlaying(false);
                     return;
                 }
             }
             displayTip(tips[randomInt(tips.length)]);
-            intervalId = setInterval(reload, intervalTimeout);
-            DOM.play.classList.add("pressed");
+            setPlaying(true);
         }
 
         fetch("/mentalHealth/tips")
@@ -139,22 +122,20 @@ interface TipData {
             .then((data: TipData[]) => {
                 tips = data;
                 startWithTips();
+                DOM.play.disabled = DOM.pause.disabled = false;
             })
             .catch(error => {
                 LogInfo("Failed to load tips: " + error);
                 DOM.tipDiv.innerHTML = "Unable to load tips. Please refresh the page.";
             });
         DOM.emergencyBtn.addEventListener("click", emergency);
-        DOM.pause.addEventListener("click", pause);
-        DOM.play.addEventListener("click", play);
+        DOM.pause.addEventListener("click", () => setPlaying(false));
+        DOM.play.addEventListener("click", () => {
+            if (!intervalId) setPlaying(true);
+        });
         DOM.refreshBtn.addEventListener("click", () => {
-            if (intervalId) {
-                clearInterval(intervalId);
-            }
             reload();
-            if (!paused) {
-                intervalId = setInterval(reload, intervalTimeout);
-            }
+            if (intervalId) setPlaying(true);
         });
         DOM.shareBtn.addEventListener("click", shareTip);
     }

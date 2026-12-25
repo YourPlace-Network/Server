@@ -24,9 +24,23 @@ button.mentalHealthBtn {
   margin: 0;
   border-radius: 50%;
 }
-button.mentalHealthBtn.pressed {
-  outline: 2px solid var(--yp-text);
-  outline-offset: 2px;
+button.mentalHealthBtn[aria-pressed] {
+  .mentalHealthBtnIcon {
+    color: var(--yp-text);
+    display: inline-block;
+  }
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 25%);
+  &:focus-visible {
+    outline-color: var(--yp-text);
+  }
+  &[aria-pressed="true"] {
+    --yp-quaternary: var(--yp-secondary);
+    box-shadow: inset 0 0 0 2px var(--yp-link), inset 0 5px 0 rgb(0 0 0 / 45%);
+    filter: none;
+    .mentalHealthBtnIcon {
+      transform: translateY(2px);
+    }
+  }
 }
 i.mentalHealthBtnIcon {
   font-size: 1.3rem;
