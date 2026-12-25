@@ -245,6 +245,19 @@ func (db *Database) AuthGetLoginNonceByHash(nonceHash string) string {
 	}
 	return ""
 }
+func (db *Database) AuthConsumeLoginNonce(hash, domain string) bool {
+	query := "DELETE FROM login_nonce WHERE nonceHash = ? AND domain = ? AND expiration > ?"
+	update := db.sqlite.runParamSQLUpdate
+	if db.Engine == "mysql" {
+		update = db.mysql.runParamSQLUpdate
+	}
+	result, err := update(query, hash, domain, core.GetTimestamp())
+	if err != nil {
+		return false
+	}
+	count, err := result.RowsAffected()
+	return err == nil && count == 1
+}
 func (db *Database) AuthDeleteLoginNonce(nonce string) {
 	switch db.Engine {
 	case "mysql":

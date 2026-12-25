@@ -177,6 +177,10 @@ func ProfileRoutes(router *gin.Engine, title string, database *db.Database, _blo
 			return
 		}
 		balance, symbol := blockchain2.WalletGetBalanceFormatted(blockchainParam, address, _blockchain)
+		if symbol == "" {
+			c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"status": "Balance unavailable"})
+			return
+		}
 		priceUSD, _ := blockchain2.WalletGetPriceUSD(blockchainParam, _blockchain)
 		balanceUSD := balance * priceUSD
 		c.SecureJSON(http.StatusOK, gin.H{

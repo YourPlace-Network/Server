@@ -577,6 +577,7 @@ func StartCronJobs(database *db.Database, _blockchain *blockchain2.Blockchain) {
 		blockchain2.AlgoIndexerRestartJobs(database, "algorand")     // set any Algorand jobs to "failed" that were left hanging on startup
 		blockchain2.BaseIndexerRestartJobs(database, "base")         // set any Base jobs to "failed" that were left hanging on startup
 		blockchain2.EthereumIndexerRestartJobs(database, "ethereum") // set any Ethereum jobs to "failed" that were left hanging on startup
+		blockchain2.SolanaIndexerRestartJobs(database)
 		c.AddFunc(blockchain2.IndexerBlockRequestRPSUpdateInterval(), func() {
 			blockchain2.IndexerUpdateBlockRequestRPS(database)
 		})
@@ -588,8 +589,10 @@ func StartCronJobs(database *db.Database, _blockchain *blockchain2.Blockchain) {
 				blockchain2.AlgoIndexerStop()
 				blockchain2.BaseIndexerStop()
 				blockchain2.EthereumIndexerStop()
+				blockchain2.SolanaIndexerStop()
 				return
 			}
+			go blockchain2.SolanaIndexerFetchData(database, _blockchain)
 			_ = blockchain2.AlgorandIndexerFetchData(database, _blockchain)
 			_ = blockchain2.BaseIndexerFetchData(database, _blockchain)
 			_ = blockchain2.EthereumIndexerFetchData(database, _blockchain)

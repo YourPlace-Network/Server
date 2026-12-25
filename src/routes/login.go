@@ -240,6 +240,30 @@ func LoginRoutes(router *gin.Engine, title string, database *db.Database, crypto
 		database.OnchainMN("ethereum", payload.Address, "", 0)
 		c.SecureJSON(http.StatusOK, gin.H{"status": "Ethereum wallet login success"})
 	})
+	router.POST("/login/wallet/solana", func(c *gin.Context) {
+		var payload struct {
+			Address   string `json:"address"`
+			Nonce     string `json:"nonce"`
+			Signature string `json:"signature"`
+		}
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 2048)
+		if c.ShouldBindJSON(&payload) != nil || !blockchain.SolanaVerifyLogin(expectedDomain, payload.Address, payload.Nonce, payload.Signature) || !database.AuthConsumeLoginNonce(payload.Nonce, expectedDomain) {
+			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"status": "Invalid or expired Solana login"})
+			return
+		}
+		if err := blockchain.MinterRecordLogin(c.Request.Context(), database, "solana", payload.Address); err != nil {
+			c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"status": "Login storage unavailable"})
+			return
+		}
+		authCookie := security.CreateAuthCookie(payload.Address, "solana", "", cryptoSeed, database)
+		if authCookie == nil {
+			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"status": "Failed to create auth cookie"})
+			return
+		}
+		http.SetCookie(c.Writer, authCookie)
+		database.OnchainMN("solana", payload.Address, "", 0)
+		c.SecureJSON(http.StatusOK, gin.H{"status": "Solana wallet login success"})
+	})
 	router.POST("/login/wallet/base/local", func(c *gin.Context) {
 		type Payload struct {
 			Address   string `json:"address" binding:"required"`

@@ -15,6 +15,7 @@ import (
 
 	algotypes "github.com/algorand/go-algorand-sdk/v2/types"
 	"github.com/ethereum/go-ethereum/common"
+	"github.com/mr-tron/base58"
 )
 
 type Post struct {
@@ -29,6 +30,7 @@ var nftCredentialEnvironments = map[string]string{
 	"algorand": "YOURPLACE_MINTER_ALGORAND_RECOVERY_PHRASE",
 	"base":     "YOURPLACE_MINTER_BASE_PRIVATE_KEY",
 	"ethereum": "YOURPLACE_MINTER_ETHEREUM_PRIVATE_KEY",
+	"solana":   "YOURPLACE_MINTER_SOLANA_PRIVATE_KEY",
 }
 
 type nftChain interface {
@@ -79,6 +81,11 @@ func WalletNFTIdentity(network, address string) (string, error) {
 			return "", errors.New("invalid wallet")
 		}
 		identity = decoded[:]
+	case "solana":
+		if !security.IsValidSolanaAddress(address) {
+			return "", errors.New("invalid wallet")
+		}
+		identity, _ = base58.Decode(address)
 	default:
 		return "", errors.New("unsupported wallet")
 	}
@@ -89,7 +96,7 @@ func WalletValidateNFTRegistration(registration *db.NFTRegistration) error {
 	if !walletValidNFTAddress(registration.OperatorNetwork, registration.OperatorAddress) {
 		return errors.New("invalid_operator_wallet")
 	}
-	if len(registration.Chains) > 3 {
+	if len(registration.Chains) > len(core.ValidNetworks) {
 		return errors.New("too_many_chains")
 	}
 	seen := map[string]bool{}
@@ -114,6 +121,10 @@ func WalletValidateNFTRegistration(registration *db.NFTRegistration) error {
 				return errors.New("invalid_reviewed_code_hash")
 			}
 			config.CodeHash = "0x" + hex.EncodeToString(hash)
+		case "solana":
+			if config.ChainID != solanaGenesis || config.Contract != "" || config.CodeHash != "" {
+				return errors.New("invalid_solana_registration")
+			}
 		case "algorand":
 			hash, err := base64.StdEncoding.Strict().DecodeString(config.ChainID)
 			if err != nil || len(config.ChainID) != 44 || len(hash) != 32 || base64.StdEncoding.EncodeToString(hash) != config.ChainID || common.BytesToHash(hash) == (common.Hash{}) || config.Contract != "" || config.CodeHash != "" {
@@ -125,7 +136,7 @@ func WalletValidateNFTRegistration(registration *db.NFTRegistration) error {
 	return nil
 }
 func walletValidNFTAddress(network, address string) bool {
-	if network != "base" && network != "ethereum" && network != "algorand" {
+	if network != "base" && network != "ethereum" && network != "algorand" && network != "solana" {
 		return false
 	}
 	if !security.IsValidAddress(address, network) {
@@ -133,6 +144,9 @@ func walletValidNFTAddress(network, address string) bool {
 	}
 	if _, err := WalletNFTIdentity(network, address); err != nil {
 		return false
+	}
+	if network == "solana" {
+		return true
 	}
 	if network == "algorand" {
 		decoded, err := algotypes.DecodeAddress(address)
@@ -143,7 +157,7 @@ func walletValidNFTAddress(network, address string) bool {
 }
 func (blockchain *Blockchain) ValidateSessionAuthority(ctx context.Context, network, address, authorizer string) (bool, error) {
 	switch network {
-	case "base", "ethereum":
+	case "base", "ethereum", "solana":
 		return true, nil
 	case "algorand":
 		if authorizer == "" {
@@ -175,6 +189,10 @@ func (blockchain *Blockchain) nftChain(network string) (nftChain, error) {
 		if blockchain.Ethereum != nil && blockchain.Ethereum.EthClient != nil {
 			return &evmNFT{client: blockchain.Ethereum.EthClient}, nil
 		}
+	case "solana":
+		if blockchain.Solana != nil {
+			return &solanaNFT{blockchain.Solana}, nil
+		}
 	case "algorand":
 		if blockchain.Algorand != nil && blockchain.Algorand.algodClient != nil {
 			return &algoNFT{client: blockchain.Algorand.algodClient}, nil
@@ -193,6 +211,9 @@ func ShortWalletAddress(address string) string {
 func WalletGetAddress(blockchain string, name string, _blockchain *Blockchain) (string, error) {
 	key := blockchain + ":address:" + name
 	val, _ := rpcDedup.Do(key, func() (interface{}, error) {
+		if blockchain == "solana" {
+			return _blockchain.Solana.ResolveENSAddress(name), nil
+		}
 		if blockchain == "algorand" {
 			address := _blockchain.Algorand.ResolveNFDName(name)
 			return address, nil
@@ -227,6 +248,10 @@ func WalletGetAddress(blockchain string, name string, _blockchain *Blockchain) (
 func WalletGetAvatar(blockchain string, address string, _blockchain *Blockchain) (string, error) {
 	key := blockchain + ":avatar:" + address
 	val, _ := rpcDedup.Do(key, func() (interface{}, error) {
+		if blockchain == "solana" {
+			_, avatar := _blockchain.Solana.ResolveENS(address)
+			return avatar, nil
+		}
 		if blockchain == "algorand" {
 			_, avatar := _blockchain.Algorand.ResolveNFD(address)
 			return avatar, nil
@@ -255,6 +280,10 @@ func WalletGetAvatar(blockchain string, address string, _blockchain *Blockchain)
 	return val.(string), nil
 }
 func WalletGetBalance(blockchain string, address string, _blockchain *Blockchain) (float64, error) {
+	if blockchain == "solana" {
+		balance, err := _blockchain.Solana.GetBalance(address)
+		return float64(balance), err
+	}
 	key := blockchain + ":balance:" + address
 	val, _ := rpcDedup.Do(key, func() (interface{}, error) {
 		if blockchain == "algorand" {
@@ -286,7 +315,10 @@ func WalletGetBalance(blockchain string, address string, _blockchain *Blockchain
 	return val.(float64), nil
 }
 func WalletGetBalanceFormatted(blockchain string, address string, _blockchain *Blockchain) (float64, string) {
-	balanceRaw, _ := WalletGetBalance(blockchain, address, _blockchain)
+	balanceRaw, err := WalletGetBalance(blockchain, address, _blockchain)
+	if err != nil {
+		return 0, ""
+	}
 	if blockchain == "algorand" {
 		return balanceRaw / 1e6, "ALGO"
 	}
@@ -296,12 +328,19 @@ func WalletGetBalanceFormatted(blockchain string, address string, _blockchain *B
 	if blockchain == "ethereum" {
 		return balanceRaw / 1e18, "ETH"
 	}
+	if blockchain == "solana" {
+		return balanceRaw / 1e9, "SOL"
+	}
 	return balanceRaw, ""
 }
 func WalletGetName(blockchain string, address string, _blockchain *Blockchain) (string, error) {
 	key := blockchain + ":name:" + address
 	val, _ := rpcDedup.Do(key, func() (interface{}, error) {
 		core.LogDebug("WalletGetName(): Getting name for address: " + address + " on blockchain: " + blockchain)
+		if blockchain == "solana" {
+			name, _ := _blockchain.Solana.ResolveENS(address)
+			return name, nil
+		}
 		if blockchain == "algorand" {
 			name, _ := _blockchain.Algorand.ResolveNFD(address)
 			return name, nil
@@ -337,6 +376,9 @@ func WalletGetPriceUSD(blockchain string, _blockchain *Blockchain) (float64, err
 		if blockchain == "ethereum" {
 			return _blockchain.Ethereum.GetPriceUSD(), nil
 		}
+		if blockchain == "solana" {
+			return _blockchain.Solana.GetPriceUSD(), nil
+		}
 		core.LogDebug("WalletGetPriceUSD: unsupported blockchain: " + blockchain)
 		return float64(0), nil
 	})
@@ -347,7 +389,7 @@ func WalletGetPriceUSD(blockchain string, _blockchain *Blockchain) (float64, err
 }
 func WalletResolveIdentities(database *db.Database, _blockchain *Blockchain) {
 	var wg sync.WaitGroup
-	wg.Add(3)
+	wg.Add(4)
 	go func() {
 		defer wg.Done()
 		AlgorandResolveIdentities(_blockchain.Algorand, database)
@@ -359,6 +401,10 @@ func WalletResolveIdentities(database *db.Database, _blockchain *Blockchain) {
 	go func() {
 		defer wg.Done()
 		EthereumResolveIdentities(_blockchain.Ethereum, database)
+	}()
+	go func() {
+		defer wg.Done()
+		SolanaResolveIdentities(_blockchain.Solana, database)
 	}()
 	wg.Wait()
 }

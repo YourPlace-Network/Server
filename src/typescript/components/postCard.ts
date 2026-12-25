@@ -704,7 +704,7 @@ export async function CreatePostCard(postData: any): Promise<HTMLDivElement> {
     let reactionDiv = document.createElement("div") as HTMLDivElement;
     let unixpostdate = postData.timestamp;
     let postdatevalue = new Date(unixpostdate * 1000).toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true});
-    let walletAddressLink = WalletGetYourPlaceAddressLink(postData.address);
+    let walletAddressLink = WalletGetYourPlaceAddressLink(postData.address, postData.blockchain);
     let walletTxLink = WalletGetExplorerTxLink(postData.txHash, postData.blockchain);
     postDiv.classList.add("postCard");
     if (!postData.localPost) {

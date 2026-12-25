@@ -13,7 +13,7 @@ import (
 
 // SchemaVersion is the current schema version of the database.
 // Increment this value when adding a new migration.
-const SchemaVersion = 15
+const SchemaVersion = 16
 
 // Migration represents a single schema migration that upgrades the database from version N-1 to version N.
 type Migration struct {
@@ -44,8 +44,12 @@ var migrations = []Migration{
 	{Version: 13, Description: "Drop deleted markers from chain-specific file tables", Up: migrateV13},
 	{Version: 14, Description: "Add followers feed indexes", Up: migrateV14},
 	{Version: 15, Description: "Add server-local welcome NFT queue", Up: migrateV15},
+	{Version: 16, Description: "Add Solana blockchain tables", Up: migrateV16},
 }
 
+func migrateV16(db *SQLite) error {
+	return db.createTables(context.Background())
+}
 func migrateV15(db *SQLite) error {
 	return createNFTTables(db.database, false)
 }

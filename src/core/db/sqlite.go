@@ -35,7 +35,8 @@ func (db *SQLite) ensureFileTrackingTables() {
 		sqliteTableExists(db, "local_post_files") &&
 		sqliteTableExists(db, "onchain_base_files") &&
 		sqliteTableExists(db, "onchain_algorand_files") &&
-		sqliteTableExists(db, "onchain_ethereum_files") {
+		sqliteTableExists(db, "onchain_ethereum_files") &&
+		sqliteTableExists(db, "onchain_solana_files") {
 		return
 	}
 	if err := createFileTrackingTablesSQLite(db); err != nil {
@@ -299,6 +300,14 @@ func (db *SQLite) createTables(ctx context.Context) error {
 		"onchain_ethereum_post":     "CREATE TABLE IF NOT EXISTS onchain_ethereum_post (txHash TEXT PRIMARY KEY, fromAddress TEXT DEFAULT '', parentTxHash TEXT DEFAULT '', amount REAL DEFAULT 0, timestamp INTEGER DEFAULT 0, data TEXT DEFAULT '')",
 		"onchain_ethereum_reaction": "CREATE TABLE IF NOT EXISTS onchain_ethereum_reaction (txHash TEXT PRIMARY KEY, fromAddress TEXT DEFAULT '', targetTxHash TEXT DEFAULT '', targetType TEXT DEFAULT 'post', reactionType TEXT DEFAULT '', timestamp INTEGER DEFAULT 0)",
 		"onchain_ethereum_files":    "CREATE TABLE IF NOT EXISTS onchain_ethereum_files (txHash TEXT, fileIndex INTEGER, fromAddress TEXT DEFAULT '', cid TEXT DEFAULT '', mimeType TEXT DEFAULT '', fileName TEXT DEFAULT '', size INTEGER DEFAULT 0, timestamp INTEGER DEFAULT 0, source TEXT DEFAULT '', PRIMARY KEY (txHash, source, fileIndex))",
+		"solana_indexer_jobs":       "CREATE TABLE IF NOT EXISTS solana_indexer_jobs (uuid TEXT PRIMARY KEY, headBlock INTEGER, status TEXT, tailBlock INTEGER, timestamp INTEGER, rps INTEGER DEFAULT 0)",
+		"onchain_solana_block":      "CREATE TABLE IF NOT EXISTS onchain_solana_block (txHash TEXT PRIMARY KEY, blockerAddress TEXT, blockerBlockchain TEXT, blockeeAddress TEXT, blockeeBlockchain TEXT, key TEXT, value TEXT, timestamp INTEGER DEFAULT 0)",
+		"onchain_solana_comment":    "CREATE TABLE IF NOT EXISTS onchain_solana_comment (txHash TEXT PRIMARY KEY, fromAddress TEXT DEFAULT '', parentTxHash TEXT DEFAULT '', amount REAL DEFAULT 0, timestamp INTEGER DEFAULT 0, data TEXT DEFAULT '')",
+		"onchain_solana_follow":     "CREATE TABLE IF NOT EXISTS onchain_solana_follow (txHash TEXT PRIMARY KEY, followerAddress TEXT, followerBlockchain TEXT, followeeAddress TEXT, followeeBlockchain TEXT, timestamp INTEGER DEFAULT 0)",
+		"onchain_solana_meta":       "CREATE TABLE IF NOT EXISTS onchain_solana_meta (address TEXT PRIMARY KEY, avatar TEXT DEFAULT '', banner TEXT DEFAULT '', bot INTEGER DEFAULT 0, colors TEXT DEFAULT '', description TEXT DEFAULT '', ensAvatar TEXT DEFAULT '', ensName TEXT DEFAULT '', location TEXT DEFAULT '', musicEmbed TEXT DEFAULT '', name TEXT DEFAULT '', nsfw INTEGER DEFAULT 0, server TEXT DEFAULT '', vertical TEXT DEFAULT '', website TEXT DEFAULT '', addressTimestamp INTEGER DEFAULT 0, avatarTimestamp INTEGER DEFAULT 0, bannerTimestamp INTEGER DEFAULT 0, blockchainTimestamp INTEGER DEFAULT 0, botTimestamp INTEGER DEFAULT 0, colorsTimestamp INTEGER DEFAULT 0, descriptionTimestamp INTEGER DEFAULT 0, ensAvatarTimestamp INTEGER DEFAULT 0, ensNameTimestamp INTEGER DEFAULT 0, locationTimestamp INTEGER DEFAULT 0, musicEmbedTimestamp INTEGER DEFAULT 0, nameTimestamp INTEGER DEFAULT 0, nsfwTimestamp INTEGER DEFAULT 0, serverTimestamp INTEGER DEFAULT 0, verticalTimestamp INTEGER DEFAULT 0, websiteTimestamp INTEGER DEFAULT 0)",
+		"onchain_solana_post":       "CREATE TABLE IF NOT EXISTS onchain_solana_post (txHash TEXT PRIMARY KEY, fromAddress TEXT DEFAULT '', parentTxHash TEXT DEFAULT '', amount REAL DEFAULT 0, timestamp INTEGER DEFAULT 0, data TEXT DEFAULT '')",
+		"onchain_solana_reaction":   "CREATE TABLE IF NOT EXISTS onchain_solana_reaction (txHash TEXT PRIMARY KEY, fromAddress TEXT DEFAULT '', targetTxHash TEXT DEFAULT '', targetType TEXT DEFAULT 'post', reactionType TEXT DEFAULT '', timestamp INTEGER DEFAULT 0)",
+		"onchain_solana_files":      "CREATE TABLE IF NOT EXISTS onchain_solana_files (txHash TEXT, fileIndex INTEGER, fromAddress TEXT DEFAULT '', cid TEXT DEFAULT '', mimeType TEXT DEFAULT '', fileName TEXT DEFAULT '', size INTEGER DEFAULT 0, timestamp INTEGER DEFAULT 0, source TEXT DEFAULT '', PRIMARY KEY (txHash, source, fileIndex))",
 	}
 	for _, createStatement := range tables {
 		err := db.execWithRetry(ctx, createStatement, 3)
@@ -1865,8 +1874,8 @@ func (db *SQLite) SearchGetProfiles(query string, limit int, offset int) []map[s
 	var unionParts []string
 	var params []interface{}
 	for _, _blockchain := range core.ValidNetworks {
-		unionParts = append(unionParts, fmt.Sprintf("SELECT address, '%s' AS blockchain FROM onchain_%s_meta WHERE address LIKE ? OR ensName LIKE ? OR name LIKE ? OR name LIKE ? OR name LIKE ? OR name LIKE ? OR name LIKE ?", _blockchain, _blockchain))
-		params = append(params, search, search, search, searchPrefix, searchPrefix+".eth", searchPrefix+".base.eth", searchPrefix+".algo")
+		unionParts = append(unionParts, fmt.Sprintf("SELECT address, '%s' AS blockchain FROM onchain_%s_meta WHERE address LIKE ? OR ensName LIKE ? OR name LIKE ? OR name LIKE ? OR name LIKE ? OR name LIKE ? OR name LIKE ? OR name LIKE ? OR name LIKE ?", _blockchain, _blockchain))
+		params = append(params, search, search, search, searchPrefix, searchPrefix+".eth", searchPrefix+".base.eth", searchPrefix+".algo", searchPrefix+".sns", searchPrefix+".sol")
 	}
 	params = append(params, limit, offset)
 	sqlQuery := fmt.Sprintf("SELECT address, blockchain FROM (%s) GROUP BY address, blockchain LIMIT ? OFFSET ?", strings.Join(unionParts, " UNION ALL "))

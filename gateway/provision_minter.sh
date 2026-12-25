@@ -3,7 +3,7 @@ set +x
 set -euo pipefail
 umask 077
 
-if [[ -z "${YOURPLACE_MINTER_BASE_PRIVATE_KEY:-}" && -z "${YOURPLACE_MINTER_ETHEREUM_PRIVATE_KEY:-}" && -z "${YOURPLACE_MINTER_ALGORAND_RECOVERY_PHRASE:-}" ]]; then
+if [[ -z "${SOLANA_RPC_URL:-}" && -z "${YOURPLACE_MINTER_BASE_PRIVATE_KEY:-}" && -z "${YOURPLACE_MINTER_ETHEREUM_PRIVATE_KEY:-}" && -z "${YOURPLACE_MINTER_ALGORAND_RECOVERY_PHRASE:-}" && -z "${YOURPLACE_MINTER_SOLANA_PRIVATE_KEY:-}" ]]; then
   echo 'No minter credentials configured; signing remains paused.'
   exit 0
 fi
@@ -23,7 +23,7 @@ cleanup() {
     aws ssm terminate-session --session-id "$session_id" --region "$AWS_REGION" >/dev/null 2>&1 || true
   fi
   rm -f "$session_log"
-  unset YOURPLACE_MINTER_ALGORAND_RECOVERY_PHRASE YOURPLACE_MINTER_BASE_PRIVATE_KEY YOURPLACE_MINTER_ETHEREUM_PRIVATE_KEY
+  unset SOLANA_RPC_URL YOURPLACE_MINTER_ALGORAND_RECOVERY_PHRASE YOURPLACE_MINTER_BASE_PRIVATE_KEY YOURPLACE_MINTER_ETHEREUM_PRIVATE_KEY YOURPLACE_MINTER_SOLANA_PRIVATE_KEY
 }
 trap cleanup EXIT
 trap 'exit 1' INT TERM
@@ -39,10 +39,18 @@ for attempt in $(seq 1 30); do
   sleep 2
 done
 if [ "$ready" -ne 1 ]; then echo 'Minter bootstrap tunnel unavailable.'; exit 1; fi
+if [[ -n "${SOLANA_RPC_URL:-}" ]]; then
+  jq -cn '{url: env.SOLANA_RPC_URL, sns: (env.SOLANA_SNS_URL // ""), throttle: (env.SOLANA_RPC_THROTTLE // "")}' | \
+    curl --noproxy '*' --fail --silent --show-error --max-time 60 \
+      -H 'Content-Type: application/json' --data-binary @- \
+      http://127.0.0.1:42431/solana-rpc >/dev/null
+fi
+if [[ -z "${YOURPLACE_MINTER_BASE_PRIVATE_KEY:-}" && -z "${YOURPLACE_MINTER_ETHEREUM_PRIVATE_KEY:-}" && -z "${YOURPLACE_MINTER_ALGORAND_RECOVERY_PHRASE:-}" && -z "${YOURPLACE_MINTER_SOLANA_PRIVATE_KEY:-}" ]]; then exit 0; fi
 jq -cn '{credentials: ({
   algorand: (env.YOURPLACE_MINTER_ALGORAND_RECOVERY_PHRASE // ""),
   base: (env.YOURPLACE_MINTER_BASE_PRIVATE_KEY // ""),
-  ethereum: (env.YOURPLACE_MINTER_ETHEREUM_PRIVATE_KEY // "")
+  ethereum: (env.YOURPLACE_MINTER_ETHEREUM_PRIVATE_KEY // ""),
+  solana: (env.YOURPLACE_MINTER_SOLANA_PRIVATE_KEY // "")
 } | with_entries(select(.value != "")))}' 2>/dev/null | \
   curl --noproxy '*' --fail --silent --show-error --max-time 60 \
     -H 'Content-Type: application/json' --data-binary @- \

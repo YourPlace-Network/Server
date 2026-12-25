@@ -2,7 +2,7 @@ import { ApplyIpfsImageLoadPolicy, CIDToSubdomainURL } from "../util/ipfs";
 import { HttpGetJson } from "../util/network";
 import { XSSSanitizeUrl, XSSSanitizeValue } from "../util/security";
 
-const POST_URL_REGEX = /\/post\/(base|algorand)\/[a-zA-Z0-9]+/g;
+const POST_URL_REGEX = /\/post\/(base|algorand|ethereum|solana)\/[a-zA-Z0-9]+/g;
 export function DetectPostUrl(text: string): string | null {
     const match = text.match(POST_URL_REGEX);
     if (match && match.length > 0) {

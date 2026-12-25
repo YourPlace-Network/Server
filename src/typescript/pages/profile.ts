@@ -19,7 +19,7 @@ import {GetAddress, GetChain, GetWallet, IsValidAddress, WalletBurnCollectible, 
 import {CreateFileCard, type FileCardData} from "../components/fileCard";
 import {CreatePostCard} from "../components/postCard";
 import {CreateCollectibleCard, getBlockchainIconPath, getBlockchainUrl, processTextWithTags} from "../util/domFactory";
-import {IsValidURL, IsValidIpfsCid, IsValidBaseAddress, IsValidAlgoAddress, XSSSanitizeUrl, XSSSanitizeValue} from "../util/security";
+import {IsValidURL, IsValidIpfsCid, IsValidBaseAddress, IsValidAlgoAddress, IsValidSolanaAddress, XSSSanitizeUrl, XSSSanitizeValue} from "../util/security";
 import {ApplyIpfsImageLoadPolicy, CIDToSubdomainURL, loadImageWithTimeout, getIpfsAvatarUrl} from "../util/ipfs";
 import {IsGatewayMode, IsLandingPreview} from "../util/miscellaneous";
 import {ShowDialogModalWithCallback} from "../components/modalDialog";
@@ -1156,6 +1156,8 @@ type ProfileFileRow = {
                 }
                 if (blockchain === "algorand") {
                     transferAddressInput.placeholder = "ALGO...";
+                } else if (blockchain === "solana") {
+                    transferAddressInput.placeholder = "Solana wallet address";
                 } else {
                     transferAddressInput.placeholder = "0x...";
                 }
@@ -1167,6 +1169,8 @@ type ProfileFileRow = {
                         let valid = false;
                         if (blockchain === "algorand") {
                             valid = IsValidAlgoAddress(addr);
+                        } else if (blockchain === "solana") {
+                            valid = IsValidSolanaAddress(addr);
                         } else {
                             valid = IsValidBaseAddress(addr);
                         }

@@ -17,6 +17,7 @@ let DOM: {
     modalDialogOkBtn: HTMLButtonElement;
     noWalletBtn: HTMLButtonElement;
     peraWalletBtn: HTMLButtonElement;
+    phantomWalletBtn: HTMLButtonElement;
 };
 
 export function ShowModalLogin() {
@@ -53,6 +54,7 @@ export function ConfigureModalLoginForLocalWallet(hasLocalWallet: boolean) {
             modalDialogOkBtn: document.getElementsByClassName("yp-modal-btn")[0]! as HTMLButtonElement,
             noWalletBtn: document.getElementById("noWalletBtn")! as HTMLButtonElement,
             peraWalletBtn: document.getElementById("peraWalletBtn")! as HTMLButtonElement,
+            phantomWalletBtn: document.getElementById("phantomWalletBtn")! as HTMLButtonElement,
         }
 
         async function completeLocalWalletLogin() {
@@ -179,5 +181,6 @@ export function ConfigureModalLoginForLocalWallet(hasLocalWallet: boolean) {
         DOM.metaMaskWalletBtn.addEventListener("click", connectWalletDispatcher("metamaskethereum"));
         DOM.noWalletBtn.addEventListener("click", connectWalletDispatcher("local"));
         DOM.peraWalletBtn.addEventListener("click", connectWalletDispatcher("pera"));
+        DOM.phantomWalletBtn.addEventListener("click", connectWalletDispatcher("phantomsolana"));
     }
 })();

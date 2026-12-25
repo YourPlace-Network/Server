@@ -13,7 +13,7 @@ var excludedTuplesSetup = [][]string{ // These paths & methods are excluded from
 	{"/static/", "GET"},
 	{"/favicon.ico", "GET"},
 	{"/settings/base/url", "GET"},
-	{"/login/nonce", "GET"}, {"/login/wallet/base", "POST"},
+	{"/login/nonce", "GET"}, {"/login/wallet/base", "POST"}, {"/login/wallet/solana", "POST"},
 }
 
 func SetupMiddleware(installed bool) gin.HandlerFunc {

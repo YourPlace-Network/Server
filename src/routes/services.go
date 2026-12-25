@@ -330,8 +330,8 @@ func ServicesRoutes(router *gin.Engine, title string, database *db.Database, _bl
 			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"status": "Invalid request"})
 			return
 		}
-		allowedBlockchains := map[string]bool{"base": true, "ethereum": true}
-		if !allowedBlockchains[payload.Blockchain] {
+		allowedBlockchains := map[string]bool{"base": true, "ethereum": true, "solana": true}
+		if !allowedBlockchains[payload.Blockchain] || !security.IsValidAddress(addressStr, payload.Blockchain) {
 			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"status": "Unsupported blockchain"})
 			return
 		}

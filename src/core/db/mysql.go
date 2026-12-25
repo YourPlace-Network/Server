@@ -26,7 +26,8 @@ func (db *MySQL) ensureFileTrackingTables() {
 		db.mysqlTableExists("local_post_files") &&
 		db.mysqlTableExists("onchain_base_files") &&
 		db.mysqlTableExists("onchain_algorand_files") &&
-		db.mysqlTableExists("onchain_ethereum_files") {
+		db.mysqlTableExists("onchain_ethereum_files") &&
+		db.mysqlTableExists("onchain_solana_files") {
 		return
 	}
 	if err := db.createFileTrackingTablesMySQL(); err != nil {
@@ -226,6 +227,14 @@ func (db *MySQL) createTables(ctx context.Context) error {
 		"onchain_ethereum_post":     "CREATE TABLE IF NOT EXISTS onchain_ethereum_post (txHash VARCHAR(255) PRIMARY KEY, fromAddress VARCHAR(255) DEFAULT '', parentTxHash VARCHAR(255) DEFAULT '', amount DOUBLE DEFAULT 0, timestamp BIGINT DEFAULT 0, data TEXT)",
 		"onchain_ethereum_reaction": "CREATE TABLE IF NOT EXISTS onchain_ethereum_reaction (txHash VARCHAR(255) PRIMARY KEY, fromAddress VARCHAR(255) DEFAULT '', targetTxHash VARCHAR(255) DEFAULT '', targetType VARCHAR(255) DEFAULT 'post', reactionType VARCHAR(255) DEFAULT '', timestamp BIGINT DEFAULT 0)",
 		"onchain_ethereum_files":    "CREATE TABLE IF NOT EXISTS onchain_ethereum_files (txHash VARCHAR(255), fileIndex BIGINT, fromAddress VARCHAR(255) DEFAULT '', cid VARCHAR(255) DEFAULT '', mimeType VARCHAR(255) DEFAULT '', fileName VARCHAR(1024) DEFAULT '', size BIGINT DEFAULT 0, timestamp BIGINT DEFAULT 0, source VARCHAR(255) DEFAULT '', PRIMARY KEY (txHash, source, fileIndex))",
+		"solana_indexer_jobs":       "CREATE TABLE IF NOT EXISTS solana_indexer_jobs (uuid VARCHAR(255) PRIMARY KEY, headBlock BIGINT, status VARCHAR(255), tailBlock BIGINT, timestamp BIGINT, rps BIGINT DEFAULT 0) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin",
+		"onchain_solana_block":      "CREATE TABLE IF NOT EXISTS onchain_solana_block (txHash VARCHAR(255) PRIMARY KEY, blockerAddress VARCHAR(255), blockerBlockchain VARCHAR(255), blockeeAddress VARCHAR(255), blockeeBlockchain VARCHAR(255), `key` VARCHAR(255), value TEXT, timestamp BIGINT DEFAULT 0) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin",
+		"onchain_solana_comment":    "CREATE TABLE IF NOT EXISTS onchain_solana_comment (txHash VARCHAR(255) PRIMARY KEY, fromAddress VARCHAR(255) DEFAULT '', parentTxHash VARCHAR(255) DEFAULT '', amount DOUBLE DEFAULT 0, timestamp BIGINT DEFAULT 0, data TEXT) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin",
+		"onchain_solana_follow":     "CREATE TABLE IF NOT EXISTS onchain_solana_follow (txHash VARCHAR(255) PRIMARY KEY, followerAddress VARCHAR(255), followerBlockchain VARCHAR(255), followeeAddress VARCHAR(255), followeeBlockchain VARCHAR(255), timestamp BIGINT DEFAULT 0) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin",
+		"onchain_solana_meta":       "CREATE TABLE IF NOT EXISTS onchain_solana_meta (address VARCHAR(255) PRIMARY KEY, avatar TEXT DEFAULT '', banner TEXT DEFAULT '', bot TINYINT DEFAULT 0, colors TEXT DEFAULT '', description TEXT DEFAULT '', ensAvatar TEXT DEFAULT '', ensName VARCHAR(255) DEFAULT '', location VARCHAR(255) DEFAULT '', musicEmbed VARCHAR(255) DEFAULT '', name VARCHAR(255) DEFAULT '', nsfw TINYINT DEFAULT 0, server VARCHAR(255) DEFAULT '', vertical VARCHAR(255) DEFAULT '', website VARCHAR(255) DEFAULT '', addressTimestamp BIGINT DEFAULT 0, avatarTimestamp BIGINT DEFAULT 0, bannerTimestamp BIGINT DEFAULT 0, blockchainTimestamp BIGINT DEFAULT 0, botTimestamp BIGINT DEFAULT 0, colorsTimestamp BIGINT DEFAULT 0, descriptionTimestamp BIGINT DEFAULT 0, ensAvatarTimestamp BIGINT DEFAULT 0, ensNameTimestamp BIGINT DEFAULT 0, locationTimestamp BIGINT DEFAULT 0, musicEmbedTimestamp BIGINT DEFAULT 0, nameTimestamp BIGINT DEFAULT 0, nsfwTimestamp BIGINT DEFAULT 0, serverTimestamp BIGINT DEFAULT 0, verticalTimestamp BIGINT DEFAULT 0, websiteTimestamp BIGINT DEFAULT 0) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin",
+		"onchain_solana_post":       "CREATE TABLE IF NOT EXISTS onchain_solana_post (txHash VARCHAR(255) PRIMARY KEY, fromAddress VARCHAR(255) DEFAULT '', parentTxHash VARCHAR(255) DEFAULT '', amount DOUBLE DEFAULT 0, timestamp BIGINT DEFAULT 0, data TEXT) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin",
+		"onchain_solana_reaction":   "CREATE TABLE IF NOT EXISTS onchain_solana_reaction (txHash VARCHAR(255) PRIMARY KEY, fromAddress VARCHAR(255) DEFAULT '', targetTxHash VARCHAR(255) DEFAULT '', targetType VARCHAR(255) DEFAULT 'post', reactionType VARCHAR(255) DEFAULT '', timestamp BIGINT DEFAULT 0) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin",
+		"onchain_solana_files":      "CREATE TABLE IF NOT EXISTS onchain_solana_files (txHash VARCHAR(255), fileIndex BIGINT, fromAddress VARCHAR(255) DEFAULT '', cid VARCHAR(255) DEFAULT '', mimeType VARCHAR(255) DEFAULT '', fileName VARCHAR(1024) DEFAULT '', size BIGINT DEFAULT 0, timestamp BIGINT DEFAULT 0, source VARCHAR(255) DEFAULT '', PRIMARY KEY (txHash, source, fileIndex)) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin",
 	}
 	for _, createStatement := range tables {
 		err := db.execWithRetry(ctx, createStatement, 3)
@@ -375,6 +384,12 @@ func (db *MySQL) RunMigrations() error {
 			return err
 		}
 		db.setSchemaVersion(15)
+	}
+	if currentVersion < 16 {
+		if err := db.createTables(context.Background()); err != nil {
+			return err
+		}
+		db.setSchemaVersion(16)
 	}
 	core.LogDebug(fmt.Sprintf("MySQL: Database schema upgrade completed (now at version %d)", targetVersion))
 	return nil
@@ -1544,8 +1559,8 @@ func (db *MySQL) SearchGetProfiles(query string, limit int, offset int) []map[st
 	var unionParts []string
 	var params []interface{}
 	for _, _blockchain := range core.ValidNetworks {
-		unionParts = append(unionParts, fmt.Sprintf("SELECT address, '%s' AS blockchain FROM onchain_%s_meta WHERE address LIKE ? OR ensName LIKE ? OR name LIKE ? OR name LIKE ? OR name LIKE ? OR name LIKE ? OR name LIKE ?", _blockchain, _blockchain))
-		params = append(params, search, search, search, searchPrefix, searchPrefix+".eth", searchPrefix+".base.eth", searchPrefix+".algo")
+		unionParts = append(unionParts, fmt.Sprintf("SELECT address, '%s' AS blockchain FROM onchain_%s_meta WHERE address LIKE ? OR ensName LIKE ? OR name LIKE ? OR name LIKE ? OR name LIKE ? OR name LIKE ? OR name LIKE ? OR name LIKE ? OR name LIKE ?", _blockchain, _blockchain))
+		params = append(params, search, search, search, searchPrefix, searchPrefix+".eth", searchPrefix+".base.eth", searchPrefix+".algo", searchPrefix+".sns", searchPrefix+".sol")
 	}
 	params = append(params, limit, offset)
 	sqlQuery := fmt.Sprintf("SELECT address, blockchain FROM (%s) t GROUP BY address, blockchain LIMIT ? OFFSET ?", strings.Join(unionParts, " UNION ALL "))

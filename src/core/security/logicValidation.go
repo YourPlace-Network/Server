@@ -19,6 +19,7 @@ import (
 	"time"
 	"unicode"
 
+	"filippo.io/edwards25519"
 	_algotypes "github.com/algorand/go-algorand-sdk/v2/types"
 	"github.com/ethereum/go-ethereum/accounts/abi"
 	"github.com/ethereum/go-ethereum/common"
@@ -27,6 +28,7 @@ import (
 	"github.com/ethereum/go-ethereum/ethclient"
 	"github.com/google/uuid"
 	"github.com/ipfs/go-cid"
+	"github.com/mr-tron/base58"
 )
 
 func CheckPasswordComplexity(password string) (bool, error) {
@@ -253,6 +255,8 @@ func IsValidAddress(payload string, blockchain string) bool {
 		return IsValidEthAddress(payload)
 	} else if blockchain == "algorand" {
 		return IsValidAlgoAddress(payload)
+	} else if blockchain == "solana" {
+		return IsValidSolanaAddress(payload)
 	}
 	core.LogError("Invalid blockchain")
 	return false
@@ -280,7 +284,7 @@ func IsValidAlgoTransaction(payload string) bool {
 	return RegexMatch("[a-zA-Z\\d+/]+={0,2}", payload)
 }
 func IsValidBlockchain(payload string) bool {
-	validBlockchains := []string{"algorand", "base", "ethereum"}
+	validBlockchains := core.ValidNetworks
 	for _, validBlockchain := range validBlockchains {
 		if strings.EqualFold(validBlockchain, strings.ToLower(payload)) {
 			return true
@@ -335,6 +339,8 @@ func IsValidENSName(payload string) (bool, string) {
 		{".algo", "algorand"},
 		{".base.eth", "base"},
 		{".eth", "ethereum"},
+		{".sns", "solana"},
+		{".sol", "solana"},
 	}
 	hasValidSuffix := false
 	var blockchain string
@@ -350,7 +356,7 @@ func IsValidENSName(payload string) (bool, string) {
 	if !hasValidSuffix { // must have valid suffix
 		return false, ""
 	}
-	if len(namePart) < 3 { // minimum length
+	if namePart == "" || (len(namePart) < 3 && blockchain != "solana") { // minimum length
 		return false, ""
 	}
 	if strings.HasPrefix(namePart, "-") || strings.HasSuffix(namePart, "-") { // cannot start or end with hyphen
@@ -583,7 +589,25 @@ func IsValidPort(port int) bool {
 	}
 	return false
 }
+func IsValidSolanaAddress(payload string) bool {
+	if len(payload) < 32 || len(payload) > 44 {
+		return false
+	}
+	key, err := base58.Decode(payload)
+	if err != nil || len(key) != 32 || base58.Encode(key) != payload {
+		return false
+	}
+	point, err := new(edwards25519.Point).SetBytes(key)
+	return err == nil && bytes.Equal(point.Bytes(), key) && new(edwards25519.Point).MultByCofactor(point).Equal(edwards25519.NewIdentityPoint()) == 0
+}
 func IsValidTxHash(payload string, blockchain string) bool {
+	if blockchain == "solana" {
+		if len(payload) < 64 || len(payload) > 88 {
+			return false
+		}
+		signature, err := base58.Decode(payload)
+		return err == nil && len(signature) == 64 && base58.Encode(signature) == payload && !bytes.Equal(signature, make([]byte, 64))
+	}
 	if blockchain == "algorand" {
 		return IsValidAlgoTransaction(payload)
 	}
@@ -623,7 +647,7 @@ func IsVersionGreater(current string, latest string) bool {
 	return false // Versions are equal
 }
 func IsValidWallet(payload string) bool {
-	validWallets := []string{"cbwalletbase", "metamaskethereum", "pera"}
+	validWallets := []string{"cbwalletbase", "metamaskethereum", "pera", "phantomsolana"}
 	for _, wallet := range validWallets {
 		if payload == wallet {
 			return true
@@ -875,7 +899,7 @@ func SanitizeBOM(payload string) string {
 	return string(bytesInput)
 }
 func SanitizeReservedTLDs(payload string) string {
-	reservedTLDs := []string{"local", "localhost", "onion", "base.eth", "eth", "algo"}
+	reservedTLDs := []string{"local", "localhost", "onion", "base.eth", "eth", "algo", "sns", "sol"}
 	cleanPayload := ""
 	for _, reservedTLD := range reservedTLDs {
 		if strings.HasSuffix(payload, "."+reservedTLD) {

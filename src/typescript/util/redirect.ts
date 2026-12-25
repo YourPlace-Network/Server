@@ -144,6 +144,8 @@ async function inferWallet(blockchain: string, address: string): Promise<string 
             return "cbwalletbase";
         case "ethereum":
             return "metamaskethereum";
+        case "solana":
+            return "phantomsolana";
         default:
             return null;
     }

@@ -82,7 +82,9 @@ func main() {
 	c := _cron.New(_cron.WithSeconds())
 	blockchain2.BaseIndexerRestartJobs(database, "base")
 	blockchain2.AlgoIndexerRestartJobs(database, "algorand")
+	blockchain2.SolanaIndexerRestartJobs(database)
 	c.AddFunc("@every 2m", func() {
+		go blockchain2.SolanaIndexerFetchData(database, _blockchain)
 		if blockchain2.BaseIndexerFetchData(database, _blockchain) {
 			core.LogDebug("Starting Base indexer run")
 		}
@@ -94,6 +96,16 @@ func main() {
 	c.AddFunc("@every 60m", func() {
 		exportBaseSnapshot(database, _blockchain, snapshotDir)
 		exportAlgorandSnapshot(database, _blockchain, snapshotDir)
+		if _blockchain.Solana.Configured() && database.IndexerGetJobStatus(database.IndexerGetJobUUID("solana")) == "complete" {
+			solanaDir := filepath.Join(snapshotDir, "solana")
+			host.DeleteAll(solanaDir)
+			host.CreateFolder(solanaDir)
+			if err := database.ExportSnapshots(solanaDir, "solana"); err == nil {
+				handleS3Upload(solanaDir, "solana")
+			} else {
+				core.LogDebug("[Solana] Snapshot export failed: " + err.Error())
+			}
+		}
 	})
 	c.Start()
 	<-make(chan struct{})

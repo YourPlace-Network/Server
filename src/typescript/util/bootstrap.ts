@@ -15,6 +15,7 @@ export function ExpandAccordionByHash() {
         privacy: "collapsePrivacy",
         serverInfo: "collapseServerInfo",
         services: "collapseServices",
+        solana: "collapseSolana",
         spotify: "collapseSpotify",
         wallet: "collapseWallet",
         xcom: "collapseXcom",

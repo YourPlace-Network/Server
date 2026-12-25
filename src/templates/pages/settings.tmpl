@@ -591,12 +591,33 @@
                                         <div class="accordion accordion-flush" id="solanaAccordion">
                                             <div class="accordion-item">
                                                 <h2 class="accordion-header" id="headingSolana">
-                                                    <button class="accordion-button button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSolana" aria-expanded="false" aria-controls="collapseSolana" disabled>
-                                                        <img src="/static/image/solana.svg" class="settingsBlockchainImg" alt=""><b>Solana (Coming Soon)</b>
+                                                    <button class="accordion-button button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSolana" aria-expanded="false" aria-controls="collapseSolana">
+                                                        <img src="/static/image/solana.svg" class="settingsBlockchainImg" alt=""><b>Solana</b>
                                                     </button>
                                                 </h2>
                                                 <div id="collapseSolana" class="accordion-collapse collapse" aria-labelledby="headingSolana" data-bs-parent="#solanaAccordion">
                                                     <div class="accordion-body">
+                                                        <div class="form-check form-switch">
+                                                            <input class="form-check-input" type="checkbox" role="switch" id="solanaIndexerRunCheckbox">
+                                                            <label class="form-check-label" for="solanaIndexerRunCheckbox">Run Indexer</label>
+                                                        </div>
+                                                        <hr>
+                                                        <label for="solanaURL" class="form-label">Solana mainnet RPC URL</label>
+                                                        <div class="input-group mb-3">
+                                                            <input type="url" class="form-control" id="solanaURL" autocomplete="off" placeholder="Public HTTPS endpoint">
+                                                            <button class="btn btn-primary btn-outline-secondary" id="defaultSolanaURLBtn" type="button">Clear</button>
+                                                            <button class="btn btn-primary btn-outline-secondary" id="saveSolanaURLBtn" type="button">Save</button>
+                                                        </div>
+                                                        <label for="solanaThrottle" class="form-label">Requests per second</label>
+                                                        <div class="input-group mb-3">
+                                                            <input type="number" min="1" max="1000" class="form-control" id="solanaThrottle">
+                                                            <button class="btn btn-primary btn-outline-secondary" id="saveSolanaThrottleBtn" type="button">Save</button>
+                                                        </div>
+                                                        <div class="indexerStats" id="solanaIndexerStats" aria-live="polite">Loading indexer status</div>
+                                                        <div class="indexerBtns">
+                                                            <button class="btn btn-primary" id="solanaIndexerResetBtn">Reset</button>
+                                                            <button class="btn btn-secondary" id="solanaIndexerCatchUpBtn">Catch Up</button>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>

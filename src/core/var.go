@@ -1,3 +1,3 @@
 package core
 
-var ValidNetworks = []string{"algorand", "base", "ethereum"}
+var ValidNetworks = []string{"algorand", "base", "ethereum", "solana"}
