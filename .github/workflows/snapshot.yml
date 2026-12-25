@@ -62,8 +62,6 @@ jobs:
         ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
         IMAGE_TAG: ${{ github.sha }}
         BASE_RPC_URL: ${{ secrets.BASE_RPC_URL }}
-        SOLANA_RPC_URL: ${{ vars.SOLANA_SNAPSHOT_PUBLIC_RPC_URL }}
-        SOLANA_RPC_THROTTLE: ${{ vars.SOLANA_RPC_THROTTLE }}
         BASE_RPC_THROTTLE: ${{ vars.BASE_RPC_THROTTLE }}
       run: |
         # Get S3 bucket name from existing task definition
@@ -74,8 +72,6 @@ jobs:
         jq --arg IMAGE "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" \
            --arg BASE_RPC_URL "$BASE_RPC_URL" \
            --arg BASE_RPC_THROTTLE "$BASE_RPC_THROTTLE" \
-           --arg SOLANA_RPC_URL "$SOLANA_RPC_URL" \
-           --arg SOLANA_RPC_THROTTLE "$SOLANA_RPC_THROTTLE" \
            --arg S3_BUCKET "$S3_BUCKET" \
            --arg S3_ENDPOINT "$S3_ENDPOINT" \
            '.containerDefinitions[0].image = $IMAGE |
@@ -84,8 +80,6 @@ jobs:
             .containerDefinitions[0].environment = [
               {"name": "BASE_RPC_URL", "value": $BASE_RPC_URL},
               {"name": "BASE_RPC_THROTTLE", "value": $BASE_RPC_THROTTLE},
-              {"name": "SOLANA_RPC_URL", "value": $SOLANA_RPC_URL},
-              {"name": "SOLANA_RPC_THROTTLE", "value": $SOLANA_RPC_THROTTLE},
               {"name": "S3_BUCKET_NAME", "value": $S3_BUCKET},
               {"name": "S3_ENDPOINT", "value": $S3_ENDPOINT}
             ] |
