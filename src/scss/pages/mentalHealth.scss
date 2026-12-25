@@ -35,7 +35,7 @@ button.mentalHealthBtn[aria-pressed] {
   }
   &[aria-pressed="true"] {
     --yp-quaternary: var(--yp-secondary);
-    box-shadow: inset 0 0 0 2px var(--yp-link), inset 0 5px 0 rgb(0 0 0 / 45%);
+    box-shadow: inset 0 5px 0 rgb(0 0 0 / 45%);
     filter: none;
     .mentalHealthBtnIcon {
       transform: translateY(2px);
