@@ -297,7 +297,7 @@ export function InitNFTSettings() {
             const suggest = document.createElement("button");
             const icon = document.createElement("i");
             cost.inputMode = topUp.inputMode = "decimal";
-            topUp.parentElement!.hidden = chain.collection;
+            topUp.parentElement!.hidden = chain.collection || chain.network === "solana";
             suggest.type = "button";
             suggest.className = "btn btn-secondary";
             suggest.title = suggest.ariaLabel = "Suggest transaction cost limit";
@@ -453,7 +453,7 @@ export function InitNFTSettings() {
             const active = [];
             for (const form of selected) {
                 const maxCost = WalletNFTAmountToUnits(form.network, form.cost.value.trim());
-                const maxTopUp = form.contract ? "0" : WalletNFTAmountToUnits(form.network, form.topUp.value.trim());
+                const maxTopUp = form.contract || form.network === "solana" ? "0" : WalletNFTAmountToUnits(form.network, form.topUp.value.trim());
                 if (maxCost === null || BigInt(maxCost) === 0n || maxTopUp === null || BigInt(maxTopUp) > 10000000n) {
                     window.bootstrap.Collapse.getOrCreateInstance(form.panel, {toggle: false}).show();
                     DOM.status.textContent = "Enter valid " + form.label + " cost limits.";

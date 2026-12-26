@@ -170,15 +170,19 @@ jobs:
     - name: Provision Minter Credentials
       env:
         INSTANCE_ID: ${{ needs.build-and-deploy.outputs.instance_id }}
+        SOLANA_RPC_THROTTLE: ${{ vars.SOLANA_RPC_THROTTLE }}
+        SOLANA_SNS_URL: ${{ secrets.SOLANA_SNS_URL }}
+        SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
         YOURPLACE_MINTER_ALGORAND_RECOVERY_PHRASE: ${{ secrets.YOURPLACE_MINTER_ALGORAND_RECOVERY_PHRASE }}
         YOURPLACE_MINTER_BASE_PRIVATE_KEY: ${{ secrets.YOURPLACE_MINTER_BASE_PRIVATE_KEY }}
         YOURPLACE_MINTER_ETHEREUM_PRIVATE_KEY: ${{ secrets.YOURPLACE_MINTER_ETHEREUM_PRIVATE_KEY }}
+        YOURPLACE_MINTER_SOLANA_PRIVATE_KEY: ${{ secrets.YOURPLACE_MINTER_SOLANA_PRIVATE_KEY }}
         SSM_PLUGIN_PACKAGE_URL: ${{ vars.SSM_PLUGIN_PACKAGE_URL }}
         SSM_PLUGIN_PACKAGE_SHA256: ${{ vars.SSM_PLUGIN_PACKAGE_SHA256 }}
       run: |
         set +x
         set -euo pipefail
-        if [[ -n "$YOURPLACE_MINTER_BASE_PRIVATE_KEY" || -n "$YOURPLACE_MINTER_ETHEREUM_PRIVATE_KEY" || -n "$YOURPLACE_MINTER_ALGORAND_RECOVERY_PHRASE" ]] && ! command -v session-manager-plugin >/dev/null; then
+        if [[ -n "$SOLANA_RPC_URL" || -n "$YOURPLACE_MINTER_BASE_PRIVATE_KEY" || -n "$YOURPLACE_MINTER_ETHEREUM_PRIVATE_KEY" || -n "$YOURPLACE_MINTER_SOLANA_PRIVATE_KEY" || -n "$YOURPLACE_MINTER_ALGORAND_RECOVERY_PHRASE" ]] && ! command -v session-manager-plugin >/dev/null; then
           : "${SSM_PLUGIN_PACKAGE_URL:?Set the official AWS Session Manager Ubuntu package URL}"
           : "${SSM_PLUGIN_PACKAGE_SHA256:?Set the reviewed package SHA-256}"
           [[ "$SSM_PLUGIN_PACKAGE_URL" == https://* ]]

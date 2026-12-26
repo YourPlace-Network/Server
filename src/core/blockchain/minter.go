@@ -285,7 +285,7 @@ func (minter *Minter) Retry(ctx context.Context, id, network, address string) er
 func (minter *Minter) SaveConfig(ctx context.Context, config db.NFTConfig, network, address string) error {
 	minter.mu.Lock()
 	defer minter.mu.Unlock()
-	if config.DailyLimit < 0 || config.DailyLimit > 1000000 || len(config.Chains) > 3 {
+	if config.DailyLimit < 0 || config.DailyLimit > 1000000 || len(config.Chains) > len(core.ValidNetworks) {
 		return errors.New("invalid_limits")
 	}
 	if config.Enabled && len(config.Chains) == 0 {
@@ -438,7 +438,7 @@ func (minter *Minter) SaveRegistration(ctx context.Context, registration NFTRegi
 	if registration.OperatorNetwork == "" && registration.OperatorAddress == "" {
 		registration.OperatorNetwork, registration.OperatorAddress = expected.OperatorNetwork, expected.OperatorAddress
 	}
-	if len(registration.Chains) > 3 {
+	if len(registration.Chains) > len(core.ValidNetworks) {
 		return errors.New("too_many_chains")
 	}
 	addresses := minter.CredentialAddresses()
@@ -625,6 +625,10 @@ func (minter *Minter) StartBootstrap() error {
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
+		if minter.gateway && r.Method == http.MethodPost && r.URL.Path == "/solana-rpc" && r.Header.Get("Origin") == "" && r.Header.Get("Content-Type") == "application/json" {
+			minter.blockchain.Solana.provision(w, r)
+			return
+		}
 		if r.Method != http.MethodPost || r.URL.Path != "/credentials" || r.Header.Get("Origin") != "" || r.Header.Get("Content-Type") != "application/json" {
 			http.Error(w, "not allowed", http.StatusForbidden)
 			return
@@ -634,7 +638,7 @@ func (minter *Minter) StartBootstrap() error {
 		}
 		decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16384))
 		decoder.DisallowUnknownFields()
-		if decoder.Decode(&payload) != nil || decoder.Decode(new(any)) != io.EOF || len(payload.Credentials) == 0 || len(payload.Credentials) > 3 {
+		if decoder.Decode(&payload) != nil || decoder.Decode(new(any)) != io.EOF || len(payload.Credentials) == 0 || len(payload.Credentials) > len(core.ValidNetworks) {
 			http.Error(w, "invalid credentials", http.StatusBadRequest)
 			return
 		}
@@ -754,6 +758,9 @@ func (minter *Minter) advance(ctx context.Context, owner string, grant db.NFTGra
 			if grant.Transaction.Operation == "mint" {
 				grant.TokenID, grant.Stage = token, "minted"
 			} else {
+				if grant.Transaction.Operation == "mintAndTransfer" {
+					grant.TokenID = token
+				}
 				grant.Stage, grant.DeliveredAt = "delivered", time.Now().Unix()
 			}
 			grant.Transaction, grant.Acceptance, grant.RecipientSignature = nil, nil, nil
@@ -850,7 +857,7 @@ func (minter *Minter) advance(ctx context.Context, owner string, grant db.NFTGra
 		if pending {
 			return errors.New("signer_busy")
 		}
-		if tx.Operation == "mint" {
+		if tx.Operation == "mint" || tx.Operation == "mintAndTransfer" {
 			if err = store.Reserve(ctx, &grant, current.DailyLimit); err != nil {
 				return err
 			}

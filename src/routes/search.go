@@ -80,7 +80,7 @@ func SearchRoutes(router *gin.Engine, database *db.Database, _blockchain *blockc
 		}
 		tokens := strings.Fields(noWhitespace)
 		var address string
-		if tokens[0] == "profile:" {
+		if len(tokens) > 1 && tokens[0] == "profile:" {
 			valid, chain := security.IsValidENSName(tokens[1])
 			if valid {
 				var err error
@@ -142,7 +142,7 @@ func SearchRoutes(router *gin.Engine, database *db.Database, _blockchain *blockc
 				dedupedProfiles = append(dedupedProfiles, p)
 			}
 		}
-		ensSuffixes := []string{".algo", ".base.eth", ".eth"}
+		ensSuffixes := []string{".algo", ".base.eth", ".eth", ".sns", ".sol"}
 		if !strings.Contains(printableQuery, ".") {
 			for _, suffix := range ensSuffixes {
 				ensName := strings.ToLower(printableQuery) + suffix

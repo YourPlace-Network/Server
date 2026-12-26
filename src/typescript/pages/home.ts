@@ -7,7 +7,7 @@ import "../components/menu";
 import {CreatePostCard} from "../components/postCard";
 import {CreateProfileCard, FetchAndUpdateProfileCard} from "../components/profileCard";
 import {HttpGetJson} from "../util/network";
-import {IsValidAlgoAddress, IsValidAlgoTxId, IsValidBlockchain, XSSSanitizeUrl} from "../util/security";
+import {IsValidAlgoAddress, IsValidAlgoTxId, IsValidBlockchain, IsValidSolanaAddress, IsValidSolanaTxId, XSSSanitizeUrl} from "../util/security";
 import {WalletGetAvatar, WalletGetCachedAvatar, WalletGetCachedName, WalletGetDescription, WalletGetName, GetAddress, GetChain, IsValidAddress} from "../util/blockchain/wallet";
 import {baseGetEnsAddress} from "../util/blockchain/base";
 import {algoGetNfdAddress} from "../util/blockchain/algorand";
@@ -319,7 +319,7 @@ import {CreateXcomCard} from "../components/xcomOEmbedCard";
         async function handleSearch(generation: number) {
             DOM.resultsDiv.replaceChildren();
             const query = currentSearchQuery;
-            const algoQuery = query.trim();
+            const chainQuery = query.trim();
             let spinnerDiv = document.createElement("div");
             spinnerDiv.className = "search-spinner-container";
             let spinner = document.createElement("div");
@@ -335,13 +335,15 @@ import {CreateXcomCard} from "../components/xcomOEmbedCard";
             visibleText.textContent = "Searching...";
             spinnerDiv.appendChild(visibleText);
             DOM.resultsDiv.appendChild(spinnerDiv);
-            let algoTxIdPostPromise: Promise<[number, any]> | null = null;
-            if (IsValidAlgoTxId(algoQuery)) {
-                algoTxIdPostPromise = HttpGetJson("/post/data/algorand/" + algoQuery);
+            let chainTxIdPostPromise: Promise<[number, any]> | null = null;
+            if (IsValidSolanaTxId(chainQuery)) {
+                chainTxIdPostPromise = HttpGetJson("/post/data/solana/" + chainQuery);
+            } else if (IsValidAlgoTxId(chainQuery)) {
+                chainTxIdPostPromise = HttpGetJson("/post/data/algorand/" + chainQuery);
             }
-            const [resp, algoTxIdResp] = await Promise.all([
+            const [resp, chainTxIdResp] = await Promise.all([
                 HttpGetJson(`/s?q=${encodeURIComponent(query)}&limit=${SEARCH_POSTS_PAGE_SIZE + 1}&offset=0`),
-                algoTxIdPostPromise
+                chainTxIdPostPromise
             ]);
             if (generation !== searchGeneration) return;
             DOM.resultsDiv.replaceChildren();
@@ -355,13 +357,15 @@ import {CreateXcomCard} from "../components/xcomOEmbedCard";
             } else if (resp[0] !== 200) {
                 console.error("Search failed with status:", resp[0], "Response:", resp[1]);
             }
-            if (algoTxIdResp && algoTxIdResp[0] === 200 && algoTxIdResp[1] && algoTxIdResp[1].post) {
-                let post = algoTxIdResp[1].post;
+            if (chainTxIdResp && chainTxIdResp[0] === 200 && chainTxIdResp[1] && chainTxIdResp[1].post) {
+                let post = chainTxIdResp[1].post;
                 post.resultType = "post";
                 posts.unshift(post);
             }
-            if (IsValidAlgoAddress(algoQuery)) {
-                profiles.unshift({resultType: "profile", blockchain: "algorand", address: algoQuery});
+            if (IsValidSolanaAddress(chainQuery)) {
+                profiles.unshift({resultType: "profile", blockchain: "solana", address: chainQuery});
+            } else if (IsValidAlgoAddress(chainQuery)) {
+                profiles.unshift({resultType: "profile", blockchain: "algorand", address: chainQuery});
             }
             if (profiles.length === 0 && !query.startsWith("#")) {
                 let lowerQuery = query.toLowerCase().trim();

@@ -140,6 +140,16 @@ import {InitNFTSettings} from "../components/nftSettings";
             ethereumThrottleTooltip: document.getElementById("ethereumThrottleTooltip")! as HTMLElement,
             ethereumURL: document.getElementById("ethereumURL")! as HTMLInputElement,
             saveEthereumURLBtn: document.getElementById("saveEthereumURLBtn")! as HTMLButtonElement,
+            collapseSolana: document.getElementById("collapseSolana")! as HTMLDivElement,
+            defaultSolanaURLBtn: document.getElementById("defaultSolanaURLBtn")! as HTMLButtonElement,
+            saveSolanaThrottleBtn: document.getElementById("saveSolanaThrottleBtn")! as HTMLButtonElement,
+            saveSolanaURLBtn: document.getElementById("saveSolanaURLBtn")! as HTMLButtonElement,
+            solanaIndexerCatchUpBtn: document.getElementById("solanaIndexerCatchUpBtn")! as HTMLButtonElement,
+            solanaIndexerResetBtn: document.getElementById("solanaIndexerResetBtn")! as HTMLButtonElement,
+            solanaIndexerRunCheckbox: document.getElementById("solanaIndexerRunCheckbox")! as HTMLInputElement,
+            solanaIndexerStats: document.getElementById("solanaIndexerStats")! as HTMLDivElement,
+            solanaThrottle: document.getElementById("solanaThrottle")! as HTMLInputElement,
+            solanaURL: document.getElementById("solanaURL")! as HTMLInputElement,
             collapseServices: document.getElementById("collapseServices")! as HTMLDivElement,
             collapseSpotify: document.getElementById("collapseSpotify")! as HTMLDivElement,
             collapseXcom: document.getElementById("collapseXcom")! as HTMLDivElement,
@@ -191,6 +201,7 @@ import {InitNFTSettings} from "../components/nftSettings";
             setInterval(getAlgoIndexerStatus, 6000);
             setInterval(getBaseIndexerStatus, 6000);
             setInterval(getEthereumIndexerStatus, 6000);
+            setInterval(getSolanaIndexerStatus, 15000);
             setInterval(getIndexerRunning, 6000);
             setInterval(getIndexerStatus, 6000);
         }
@@ -1057,6 +1068,50 @@ import {InitNFTSettings} from "../components/nftSettings";
                 DOM.ethereumIndexerRunCheckbox.checked = !DOM.ethereumIndexerRunCheckbox.checked;
             }
         }
+        async function getSolanaIndexerStatus() {
+            if (!DOM.collapseSolana.classList.contains("show")) return;
+            const [code, result] = await HttpGetJson("/settings/solana/indexer/status");
+            const label = DOM.solanaIndexerStats;
+            if (code !== 200 || !result) {
+                label.textContent = "Indexer status unavailable";
+                return;
+            }
+            if (result.status === "unconfigured") {
+                label.textContent = "No Solana RPC configured";
+                return;
+            }
+            label.textContent = "Indexer " + (result.status || "pending");
+            if (result.status === "stopped" || result.status === "failed") return;
+            const [status, progress] = await HttpGetJson("/settings/solana/indexerProgress");
+            if (status === 200 && progress?.headBlock && progress.latestBlock) {
+                label.textContent += " · Slot " + progress.headBlock.toLocaleString() + " of " + progress.latestBlock.toLocaleString();
+            }
+        }
+        async function getSolanaSettings() {
+            const [running, throttle, url] = await Promise.all([
+                HttpGetJson("/settings/solana/indexer/running"),
+                HttpGetJson("/settings/solana/throttle"),
+                gatewayMode ? null : HttpGetJson("/settings/solana/url"),
+            ]);
+            DOM.solanaIndexerRunCheckbox.checked = !!running[1]?.indexerRunning;
+            DOM.solanaThrottle.value = throttle[1]?.throttle || "";
+            DOM.solanaThrottle.disabled = DOM.saveSolanaThrottleBtn.disabled = gatewayMode || !!throttle[1]?.managed;
+            const managed = gatewayMode || !!url?.[1]?.managed;
+            DOM.solanaURL.disabled = DOM.defaultSolanaURLBtn.disabled = DOM.saveSolanaURLBtn.disabled = managed;
+            DOM.solanaURL.placeholder = managed ? "Managed by server" : "Public HTTPS endpoint";
+            DOM.solanaURL.value = url?.[1]?.solanaURL || "";
+            await getSolanaIndexerStatus();
+        }
+        async function setSolanaSetting(path: string, data: object) {
+            const [code] = await HttpPostJson("/settings/solana/" + path, data, DOM.csrfToken.value);
+            if (code === 200) {
+                if (path === "indexer/running") updateGlobalIndexerCheckbox();
+                ShowSavedToast();
+            } else {
+                ShowToast("Could not apply the Solana setting. Check your RPC and indexer configuration.");
+            }
+            await getSolanaSettings();
+        }
         async function setSpiceometer() {
             if (DOM.spiceometerCheck.checked) {
                 let response = await HttpPostJson("/settings/ai/spiceometer", {enable: 1}, DOM.csrfToken.value);
@@ -1087,6 +1142,7 @@ import {InitNFTSettings} from "../components/nftSettings";
                     DOM.algoIndexerRunCheckbox.checked = true;
                     DOM.baseIndexerRunCheckbox.checked = true;
                     DOM.ethereumIndexerRunCheckbox.checked = true;
+                    DOM.solanaIndexerRunCheckbox.checked = true;
                 } else {
                     LogError("Indexer Run Error");
                 }
@@ -1098,6 +1154,7 @@ import {InitNFTSettings} from "../components/nftSettings";
                     DOM.algoIndexerRunCheckbox.checked = false;
                     DOM.baseIndexerRunCheckbox.checked = false;
                     DOM.ethereumIndexerRunCheckbox.checked = false;
+                    DOM.solanaIndexerRunCheckbox.checked = false;
                 } else {
                     LogError("Indexer Stop Error");
                 }
@@ -1138,7 +1195,7 @@ import {InitNFTSettings} from "../components/nftSettings";
             }
         }
         function updateGlobalIndexerCheckbox() {
-            const anyRunning = DOM.algoIndexerRunCheckbox.checked || DOM.baseIndexerRunCheckbox.checked || DOM.ethereumIndexerRunCheckbox.checked;
+            const anyRunning = DOM.algoIndexerRunCheckbox.checked || DOM.baseIndexerRunCheckbox.checked || DOM.ethereumIndexerRunCheckbox.checked || DOM.solanaIndexerRunCheckbox.checked;
             DOM.indexerRunCheckbox.checked = anyRunning;
         }
         async function setIPFSPinning() {
@@ -1779,6 +1836,17 @@ import {InitNFTSettings} from "../components/nftSettings";
         DOM.ethereumIndexerRunCheckbox!.addEventListener("change", setEthereumIndexerRunning);
         DOM.ethereumThrottle!.addEventListener("change", setEthereumThrottle);
         DOM.saveEthereumURLBtn!.addEventListener("click", setEthereumURL);
+        DOM.collapseSolana.addEventListener("shown.bs.collapse", getSolanaSettings);
+        DOM.defaultSolanaURLBtn.addEventListener("click", () => setSolanaSetting("url", {solanaURL: "default"}));
+        DOM.saveSolanaURLBtn.addEventListener("click", () => setSolanaSetting("url", {solanaURL: DOM.solanaURL.value.trim()}));
+        DOM.saveSolanaThrottleBtn.addEventListener("click", () => setSolanaSetting("throttle", {throttle: DOM.solanaThrottle.valueAsNumber}));
+        DOM.solanaIndexerRunCheckbox.addEventListener("change", () => setSolanaSetting("indexer/running", {indexerRunning: DOM.solanaIndexerRunCheckbox.checked}));
+        DOM.solanaIndexerCatchUpBtn.addEventListener("click", () => setSolanaSetting("indexerCatchUp", {indexerCatchUp: "full"}));
+        DOM.solanaIndexerResetBtn.addEventListener("click", async () => {
+            if (await confirmIndexerReset("Solana")) {
+                await setSolanaSetting("indexerReset", {indexerReset: true});
+            }
+        });
         DOM.saveSpotifyClientIdBtn.addEventListener("click", saveSpotifyClientId);
         DOM.removeSpotifyClientIdBtn.addEventListener("click", removeSpotifyClientId);
         DOM.helpSpotifyClientIdBtn.addEventListener("click", showSpotifyHelpModal);

@@ -15,6 +15,7 @@ type Blockchain struct {
 	Algorand *Algorand
 	Base     *Base
 	Ethereum *Ethereum
+	Solana   *Solana
 }
 
 const blockchainRPCTimeout = 30 * time.Second
@@ -23,6 +24,7 @@ var DefaultBlockchainNodes = map[string][]string{
 	"algorand": {"https://mainnet-api.algonode.cloud", "60"},
 	"base":     {"/rpc/base", "5"},
 	"ethereum": {"/rpc/ethereum", "5"},
+	"solana":   {"", "5"},
 }
 
 func (blockchain *Blockchain) Init(database *db.Database) {
@@ -63,6 +65,8 @@ func (blockchain *Blockchain) init(database *db.Database, gateway bool) {
 	ethereum := new(Ethereum)
 	ethereum.init(database, gateway)
 	blockchain.Ethereum = ethereum
+	blockchain.Solana = new(Solana)
+	blockchain.Solana.Configure(database)
 	//blockchain.StartupIndexerCleanup(database)                      // Reset any indexer backfill jobs that were left hanging on startup
 	if database.SettingsGetValue("baseFullNode") == "true" { // Install Geth + Base if configured to
 		/*gethInstalled := host.InstallGethNode()
@@ -81,6 +85,8 @@ func (blockchain *Blockchain) GetLatestBlock(chain string) (*big.Int, error) {
 		return blockchain.Base.GetBlockNumber()
 	case "ethereum":
 		return blockchain.Ethereum.GetBlockNumber()
+	case "solana":
+		return blockchain.Solana.GetBlockNumber()
 	default:
 		return big.NewInt(0), core.LogErrorReturn("Invalid chain: " + chain)
 	}
@@ -94,6 +100,8 @@ func (blockchain *Blockchain) GetEarliestBlock(chain string) *big.Int {
 		return &blockchain.Base.EarliestBlock
 	case "ethereum":
 		return &blockchain.Ethereum.EarliestBlock
+	case "solana":
+		return big.NewInt(1)
 	default:
 		return big.NewInt(0)
 	}

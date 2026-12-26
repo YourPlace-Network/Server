@@ -11,6 +11,10 @@ import (
 func RPCRoutes(router *gin.Engine, database *db.Database, blockchain *blockchain2.Blockchain) {
 	router.GET("/rpc/algorand/*path", func(c *gin.Context) { blockchain.Algorand.HandleWalletRPC(c.Writer, c.Request) })
 	router.POST("/rpc/algorand/v2/transactions", func(c *gin.Context) { blockchain.Algorand.HandleWalletRPC(c.Writer, c.Request) })
+	router.GET("/rpc/solana/blockhash", func(c *gin.Context) { blockchain.Solana.HandleWalletRPC(c.Writer, c.Request) })
+	router.GET("/rpc/solana/transferFee", func(c *gin.Context) { blockchain.Solana.HandleWalletRPC(c.Writer, c.Request) })
+	router.GET("/rpc/solana/rent", func(c *gin.Context) { blockchain.Solana.HandleWalletRPC(c.Writer, c.Request) })
+	router.GET("/rpc/solana/collectibles", func(c *gin.Context) { blockchain.Solana.HandleWalletRPC(c.Writer, c.Request) })
 	// Base RPC Setup
 	baseURL := database.SettingsGetValue("baseURL")
 	baseThrottle := database.SettingsGetValue("baseThrottle")

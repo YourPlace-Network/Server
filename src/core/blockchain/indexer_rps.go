@@ -21,6 +21,7 @@ type indexerBlockRequestRPSSamplerState struct {
 	algorand indexerBlockRequestRPSSample
 	base     indexerBlockRequestRPSSample
 	ethereum indexerBlockRequestRPSSample
+	solana   indexerBlockRequestRPSSample
 }
 
 func newIndexerBlockRequestRPSSampler() *indexerBlockRequestRPSSamplerState {
@@ -36,6 +37,7 @@ func IndexerUpdateBlockRequestRPS(database *db.Database) {
 	indexerBlockRequestRPSSampler.algorand = updateIndexerBlockRequestRPS(database, "algorand", atomic.LoadInt64(&algoTotalRequestsCount), now, indexerBlockRequestRPSSampler.algorand)
 	indexerBlockRequestRPSSampler.base = updateIndexerBlockRequestRPS(database, "base", atomic.LoadInt64(&totalRequestsCount), now, indexerBlockRequestRPSSampler.base)
 	indexerBlockRequestRPSSampler.ethereum = updateIndexerBlockRequestRPS(database, "ethereum", atomic.LoadInt64(&ethereumTotalRequestsCount), now, indexerBlockRequestRPSSampler.ethereum)
+	indexerBlockRequestRPSSampler.solana = updateIndexerBlockRequestRPS(database, "solana", atomic.LoadInt64(&solanaTotalRequestsCount), now, indexerBlockRequestRPSSampler.solana)
 }
 func updateIndexerBlockRequestRPS(database *db.Database, blockchain string, currentCount int64, now time.Time, sample indexerBlockRequestRPSSample) indexerBlockRequestRPSSample {
 	uuid := database.IndexerGetJobUUID(blockchain)

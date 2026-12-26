@@ -617,6 +617,58 @@ func SettingsRoutes(router *gin.Engine, title string, database *db.Database, _bl
 			"latestBlock":   latestBlock,
 		})
 	})
+	router.GET("/settings/solana/url", func(c *gin.Context) {
+		managed := gateway || os.Getenv("SOLANA_RPC_URL") != ""
+		endpoint := ""
+		if !managed {
+			endpoint = database.SettingsGetValue("solanaURL")
+		}
+		c.SecureJSON(http.StatusOK, gin.H{"solanaURL": endpoint, "managed": managed})
+	})
+	router.GET("/settings/solana/throttle", func(c *gin.Context) {
+		c.SecureJSON(http.StatusOK, gin.H{"throttle": _blockchain.Solana.Throttle(), "managed": gateway || os.Getenv("SOLANA_RPC_THROTTLE") != ""})
+	})
+	router.GET("/settings/solana/indexer/running", func(c *gin.Context) {
+		indexerRunning := database.SettingsGetValue("solanaIndexerRunning")
+		indexerRunningBool := indexerRunning != "false"
+		c.SecureJSON(http.StatusOK, gin.H{
+			"indexerRunning": indexerRunningBool,
+		})
+	})
+	router.GET("/settings/solana/indexer/status", func(c *gin.Context) {
+		solUUID := database.IndexerGetJobUUID("solana")
+		solIndexerStatus := database.IndexerGetJobStatus(solUUID)
+		indexerOnBattery := database.SettingsGetValue("indexerOnBattery")
+		indexerOnBatteryBool, _ := strconv.ParseBool(indexerOnBattery)
+		isOnBattery := host.IsOnBattery()
+		globalIndexerRunning := database.SettingsGetValue("indexerRunning")
+		solIndexerRunning := database.SettingsGetValue("solanaIndexerRunning")
+		if globalIndexerRunning != "true" || solIndexerRunning == "false" || (isOnBattery && !indexerOnBatteryBool) {
+			solIndexerStatus = "stopped"
+		} else if !_blockchain.Solana.Configured() {
+			solIndexerStatus = "unconfigured"
+		}
+		c.SecureJSON(http.StatusOK, gin.H{
+			"status": solIndexerStatus,
+		})
+	})
+	router.GET("/settings/solana/indexerProgress", func(c *gin.Context) {
+		earliestBlock := _blockchain.GetEarliestBlock("solana")
+		jobUUID := database.IndexerGetJobUUID("solana")
+		tailBlock := database.IndexerGetTailBlock(jobUUID)
+		headBlock := database.IndexerGetHeadBlock(jobUUID)
+		latestBlock, err := _blockchain.GetLatestBlock("solana")
+		if err != nil || latestBlock.Cmp(big.NewInt(0)) == 0 {
+			c.SecureJSON(http.StatusBadRequest, gin.H{"status": "Could not get Solana latest block"})
+			return
+		}
+		c.SecureJSON(http.StatusOK, gin.H{
+			"earliestBlock": earliestBlock,
+			"tailBlock":     tailBlock,
+			"headBlock":     headBlock,
+			"latestBlock":   latestBlock,
+		})
+	})
 
 	router.POST("/settings/uploadDirectory", func(c *gin.Context) {
 		type Payload struct {
@@ -968,6 +1020,72 @@ func SettingsRoutes(router *gin.Engine, title string, database *db.Database, _bl
 		}
 		c.SecureJSON(http.StatusOK, gin.H{"status": "success"})
 	})
+	router.POST("/settings/solana/url", func(c *gin.Context) {
+		var payload struct{ SolanaURL string }
+		if gateway || os.Getenv("SOLANA_RPC_URL") != "" || c.ShouldBindJSON(&payload) != nil || (payload.SolanaURL != "default" && !blockchain2.IsValidSolanaRPC(payload.SolanaURL)) {
+			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"status": "Enter a public HTTPS Solana RPC URL"})
+			return
+		}
+		if payload.SolanaURL == "default" {
+			payload.SolanaURL = ""
+		}
+		blockchain2.SolanaIndexerStop()
+		database.SettingsUpdateValue("solanaURL", payload.SolanaURL)
+		_blockchain.Solana.Configure(database)
+		c.SecureJSON(http.StatusOK, gin.H{"status": "success"})
+	})
+	router.POST("/settings/solana/throttle", func(c *gin.Context) {
+		var payload struct{ Throttle int }
+		if gateway || os.Getenv("SOLANA_RPC_THROTTLE") != "" || c.ShouldBindJSON(&payload) != nil || !security.IsValidNumberRange(payload.Throttle, 1, 1000) {
+			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"status": "Invalid Solana throttle"})
+			return
+		}
+		database.SettingsUpdateValue("solanaThrottle", strconv.Itoa(payload.Throttle))
+		_blockchain.Solana.Configure(database)
+		c.SecureJSON(http.StatusOK, gin.H{"status": "success"})
+	})
+	router.POST("/settings/solana/indexer/running", func(c *gin.Context) {
+		type Payload struct {
+			IndexerRunning bool `json:"indexerRunning"`
+		}
+		var payload Payload
+		err := c.ShouldBindJSON(&payload)
+		if err != nil {
+			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"status": "Invalid JSON"})
+			return
+		}
+		if payload.IndexerRunning {
+			database.SettingsUpdateValue("solanaIndexerRunning", "true")
+		} else {
+			database.SettingsUpdateValue("solanaIndexerRunning", "false")
+			blockchain2.SolanaIndexerStop()
+		}
+		c.SecureJSON(http.StatusOK, gin.H{"status": "success"})
+	})
+	router.POST("/settings/solana/indexerReset", func(c *gin.Context) {
+		type Payload struct {
+			IndexerReset bool `json:"indexerReset" required:"true"`
+		}
+		var payload Payload
+		err := c.BindJSON(&payload)
+		if err != nil {
+			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"status": "Invalid Solana indexer reset value"})
+			return
+		}
+		if payload.IndexerReset {
+			blockchain2.SolanaIndexerReset(database)
+			c.SecureJSON(http.StatusOK, gin.H{"status": "success"})
+		}
+	})
+	router.POST("/settings/solana/indexerCatchUp", func(c *gin.Context) {
+		var payload struct{ IndexerCatchUp string }
+		if c.ShouldBindJSON(&payload) != nil || payload.IndexerCatchUp != "full" || !_blockchain.Solana.Configured() || database.SettingsGetValue("indexerRunning") != "true" || database.SettingsGetValue("solanaIndexerRunning") == "false" || (host.IsOnBattery() && database.SettingsGetValue("indexerOnBattery") != "true") {
+			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"status": "Configure and enable the Solana indexer first"})
+			return
+		}
+		go blockchain2.SolanaIndexerFetchData(database, _blockchain)
+		c.SecureJSON(http.StatusOK, gin.H{"status": "success"})
+	})
 	router.POST("/settings/ai/spiceometer", func(c *gin.Context) {
 		type Payload struct {
 			Spiceometer int `json:"enable" required:"true"`
@@ -995,9 +1113,11 @@ func SettingsRoutes(router *gin.Engine, title string, database *db.Database, _bl
 		database.SettingsUpdateValue("algoIndexerRunning", "false")
 		database.SettingsUpdateValue("baseIndexerRunning", "false")
 		database.SettingsUpdateValue("ethereumIndexerRunning", "false")
+		database.SettingsUpdateValue("solanaIndexerRunning", "false")
 		blockchain2.AlgoIndexerStop()
 		blockchain2.BaseIndexerStop()
 		blockchain2.EthereumIndexerStop()
+		blockchain2.SolanaIndexerStop()
 		c.SecureJSON(http.StatusOK, gin.H{
 			"status":  "success",
 			"message": "Indexer stopped",
@@ -1008,6 +1128,7 @@ func SettingsRoutes(router *gin.Engine, title string, database *db.Database, _bl
 		database.SettingsUpdateValue("algoIndexerRunning", "true")
 		database.SettingsUpdateValue("baseIndexerRunning", "true")
 		database.SettingsUpdateValue("ethereumIndexerRunning", "true")
+		database.SettingsUpdateValue("solanaIndexerRunning", "true")
 		c.SecureJSON(http.StatusOK, gin.H{
 			"status":  "success",
 			"message": "Indexer started",

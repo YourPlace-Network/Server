@@ -1,3 +1,5 @@
+import {PublicKey} from "@solana/web3.js";
+import bs58 from "bs58";
 import {isValidAddress} from "algosdk";
 import {CID} from "multiformats/cid";
 import {isAddress} from "web3-validator";
@@ -43,8 +45,22 @@ function ResolveIpfsUrl(url: string): string {
 }
 
 export function IsValidBlockchain(chain: string): boolean {
-    const validChains = ["algorand", "base", "ethereum"];
+    const validChains = ["algorand", "base", "ethereum", "solana"];
     return validChains.includes(chain);
+}
+export function IsValidSolanaAddress(address: string): boolean {
+    if (typeof address !== "string" || address.length < 32 || address.length > 44) return false;
+    try {
+        const key = new PublicKey(address);
+        return key.toBase58() === address && !key.equals(PublicKey.default) && PublicKey.isOnCurve(key.toBytes());
+    } catch { return false; }
+}
+export function IsValidSolanaTxId(signature: string): boolean {
+    if (typeof signature !== "string" || signature.length < 64 || signature.length > 88) return false;
+    try {
+        const bytes = bs58.decode(signature);
+        return bytes.length === 64 && bytes.some(value => value !== 0);
+    } catch { return false; }
 }
 export function IsValidAlgoAddress(address: string): boolean {
     return isValidAddress(address);
