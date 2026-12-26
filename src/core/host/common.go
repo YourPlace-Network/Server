@@ -306,86 +306,76 @@ func IsEmbeddedFileEqual(embeddedFile []byte, diskFilePath string) bool {
 	}
 	return bytes.Equal(embeddedFile, diskData)
 }
-func UnzipFile(path string, destination string) error {
-	zipFile, err := zip.OpenReader(path)
-	if err != nil {
-		return _core.LogErrorReturn("Could not get zip file: " + err.Error())
+func writeArchiveEntry(root *os.Root, name string, mode fs.FileMode, src io.Reader) error {
+	if !filepath.IsLocal(name) {
+		return errors.New("invalid archive path")
 	}
-	defer zipFile.Close()
-	for _, file := range zipFile.File {
-		rc, err := file.Open()
+	if mode.IsDir() {
+		return root.MkdirAll(name, mode.Perm())
+	}
+	if !mode.IsRegular() {
+		return nil
+	}
+	if err := root.MkdirAll(filepath.Dir(name), 0755); err != nil {
+		return err
+	}
+	out, err := root.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, mode.Perm())
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(out, src)
+	return errors.Join(err, out.Close())
+}
+func UnzipFile(path string, destination string) error {
+	archive, err := zip.OpenReader(path)
+	if err != nil {
+		return err
+	}
+	defer archive.Close()
+	root, err := os.OpenRoot(destination)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	for _, entry := range archive.File {
+		reader, err := entry.Open()
 		if err != nil {
-			return _core.LogErrorReturn("Could not open zip file: " + err.Error())
+			return err
 		}
-		defer rc.Close()
-		destination = security.SanitizePathTraversal(destination)
-		path := filepath.Join(destination, file.Name)
-		if file.FileInfo().IsDir() {
-			os.MkdirAll(path, file.Mode())
-		} else {
-			os.MkdirAll(filepath.Dir(path), file.Mode())
-			f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, file.Mode())
-			if err != nil {
-				return _core.LogErrorReturn("Could not open file for unzipping: " + err.Error())
-			}
-			defer f.Close()
-			_, err = io.Copy(f, rc)
-			if err != nil {
-				return _core.LogErrorReturn("Could not copy contents of the zip file to the new file on disk: " + err.Error())
-			}
+		err = writeArchiveEntry(root, entry.Name, entry.Mode(), reader)
+		if err = errors.Join(err, reader.Close()); err != nil {
+			return err
 		}
 	}
 	return nil
 }
-func UntarFile(path string, destination string) {
+func UntarFile(path string, destination string) error {
 	file, err := os.Open(path)
 	if err != nil {
-		_core.LogError("could not open tar file: " + err.Error())
-		return
+		return err
 	}
 	defer file.Close()
 	gzipReader, err := gzip.NewReader(file)
 	if err != nil {
-		_core.LogError("could not open gzip file: " + err.Error())
-		return
+		return err
 	}
 	defer gzipReader.Close()
+	root, err := os.OpenRoot(destination)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
 	tarReader := tar.NewReader(gzipReader)
 	for {
 		header, err := tarReader.Next()
 		if err == io.EOF {
-			break
+			return nil
 		}
 		if err != nil {
-			_core.LogError("error untarring file: " + err.Error())
-			return
+			return err
 		}
-		destination = security.SanitizePathTraversal(destination)
-		filePath := filepath.Join(destination, header.Name)
-		if header.FileInfo().IsDir() {
-			err := os.MkdirAll(filePath, os.FileMode(header.Mode))
-			if err != nil {
-				_core.LogError("could not create directory: " + err.Error())
-				return
-			}
-		} else {
-			// Ensure parent directory exists
-			err := os.MkdirAll(filepath.Dir(filePath), 0755)
-			if err != nil {
-				_core.LogError("could not create parent directory: " + err.Error())
-				return
-			}
-			file, err := os.OpenFile(filePath, os.O_CREATE|os.O_RDWR, os.FileMode(header.Mode))
-			if err != nil {
-				_core.LogError("could not create new file to untar to: " + err.Error())
-				return
-			}
-			if _, err := io.Copy(file, tarReader); err != nil {
-				_core.LogError("could not copy contents to the destination untar file: " + err.Error())
-				file.Close()
-				return
-			}
-			file.Close()
+		if err := writeArchiveEntry(root, header.Name, header.FileInfo().Mode(), tarReader); err != nil {
+			return err
 		}
 	}
 }

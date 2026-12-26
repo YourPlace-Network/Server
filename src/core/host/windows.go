@@ -1091,9 +1091,11 @@ func InstallLighthouse() bool {
 		core.LogError("Could not verify Lighthouse PGP signature")
 		return false
 	}
-	UntarFile(GetInstallDir()+"lighthouse.tar.gz", GetInstallDir())
-
-	return false
+	if err := UntarFile(GetInstallDir()+"lighthouse.tar.gz", GetInstallDir()); err != nil {
+		core.LogError("Could not extract Lighthouse: " + err.Error())
+		return false
+	}
+	return true
 }
 func RunGethNode(port int, dataDir string) bool {
 	gethPath := GetInstallDir() + "geth.exe"

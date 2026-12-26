@@ -165,7 +165,8 @@ func IsInParentDirectory(parent string, child string) bool {
 	if err != nil {
 		return false
 	}
-	return strings.HasPrefix(child, parent)
+	relative, err := filepath.Rel(parent, child)
+	return err == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator))
 }
 func IsIntBetween(start int, end int, payload int) bool {
 	if payload > end || payload < start {
@@ -179,7 +180,7 @@ func IsPrivateHost(hostname string) bool {
 		return true
 	}
 	for _, ip := range ips {
-		if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() {
+		if !IsPublicIP(ip.String()) {
 			return true
 		}
 	}
@@ -190,7 +191,13 @@ func IsPublicIP(ip string) bool {
 	if parsed == nil {
 		return false
 	}
-	return !parsed.IsLoopback() && !parsed.IsPrivate() && !parsed.IsLinkLocalUnicast() && !parsed.IsLinkLocalMulticast() && !parsed.IsUnspecified()
+	if !parsed.IsGlobalUnicast() || parsed.IsLoopback() || parsed.IsPrivate() || parsed.IsLinkLocalUnicast() {
+		return false
+	}
+	if ipv4 := parsed.To4(); ipv4 != nil {
+		return ipv4[0] != 0 && ipv4[0] < 224 && !(ipv4[0] == 100 && ipv4[1] >= 64 && ipv4[1] <= 127) && !(ipv4[0] == 198 && (ipv4[1] == 18 || ipv4[1] == 19))
+	}
+	return true
 }
 func IsSystemPort(port int) bool {
 	if IsIntBetween(0, 1023, port) {

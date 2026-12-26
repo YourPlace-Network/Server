@@ -9,10 +9,12 @@ import (
 	"YourPlace/src/core/security"
 	"YourPlace/src/core/services"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -94,15 +96,6 @@ func ServicesRoutes(router *gin.Engine, title string, database *db.Database, _bl
 			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "Use /services/xcom/oembed for X.com URLs"})
 			return
 		}
-		parsed, err := url.Parse(targetUrl)
-		if err != nil || parsed.Host == "" {
-			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "Invalid URL"})
-			return
-		}
-		if security.IsPrivateHost(parsed.Hostname()) {
-			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "Invalid URL"})
-			return
-		}
 		cacheExpiry := int64(604800)
 		cachedData, fetchedAt := database.OEmbedCacheGet(targetUrl)
 		if cachedData != "" && (int64(core.GetTimestamp())-fetchedAt) < cacheExpiry {
@@ -112,23 +105,29 @@ func ServicesRoutes(router *gin.Engine, title string, database *db.Database, _bl
 				return
 			}
 		}
-		pageHtml, err := network.HttpGet(targetUrl, 10)
+		const maxPreviewSize = 1 << 20
+		const previewTimeout = 10 * time.Second
+		ctx := c.Request.Context()
+		pageBytes, err := network.HttpGetPublic(ctx, targetUrl, previewTimeout, maxPreviewSize)
 		if err != nil {
+			if errors.Is(err, security.ErrInvalidPublicURL) {
+				c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "Invalid URL"})
+				return
+			}
 			c.AbortWithStatusJSON(http.StatusBadGateway, gin.H{"error": "Failed to fetch page"})
 			return
 		}
+		pageHtml := string(pageBytes)
 		if len(pageHtml) > 100000 {
 			pageHtml = pageHtml[:100000]
 		}
 		var filtered map[string]interface{}
 		oembedEndpoint := network.FindOEmbedEndpoint(pageHtml)
 		if oembedEndpoint != "" && security.IsValidURL(oembedEndpoint) && security.IsHttpsProtocol(oembedEndpoint) {
-			oembedParsed, parseErr := url.Parse(oembedEndpoint)
-			if parseErr == nil && !security.IsPrivateHost(oembedParsed.Hostname()) {
-				var oembedResponse map[string]interface{}
-				if fetchErr := network.HttpGetJson(oembedEndpoint, &oembedResponse); fetchErr == nil {
-					filtered = network.FilterOEmbedResponse(oembedResponse)
-				}
+			var oembedResponse map[string]interface{}
+			oembedBytes, fetchErr := network.HttpGetPublic(ctx, oembedEndpoint, previewTimeout, maxPreviewSize)
+			if fetchErr == nil && json.Unmarshal(oembedBytes, &oembedResponse) == nil {
+				filtered = network.FilterOEmbedResponse(oembedResponse)
 			}
 		}
 		if filtered == nil {

@@ -30,7 +30,9 @@ func DownloadTor() (string, error) {
 		return "", core.LogErrorReturn("Error downloading TOR: " + err.Error())
 	}
 	host.CreateFolder(host.GetInstallDir() + "tor")
-	host.UntarFile(host.GetInstallDir()+"tor.tar.gz", host.GetInstallDir()+"tor/")
+	if err := host.UntarFile(host.GetInstallDir()+"tor.tar.gz", host.GetInstallDir()+"tor/"); err != nil {
+		return "", core.LogErrorReturn("Could not extract Tor: " + err.Error())
+	}
 	if host.GetOS() == "darwin" {
 		// Whitelist the TOR binary on macOS to bypass ASP security policy
 		status, err := host.HelperCall("whitelist_tor")

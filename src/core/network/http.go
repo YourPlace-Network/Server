@@ -82,6 +82,30 @@ func HttpGetJson(url string, item interface{}) error {
 	}
 	return nil
 }
+func HttpGetPublic(ctx context.Context, url string, timeout time.Duration, maximum int64) ([]byte, error) {
+	if maximum <= 0 {
+		return nil, errors.New("invalid public response limit")
+	}
+	response, err := security.GetPublicURL(ctx, url, timeout)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return nil, errors.New("got non-200 response")
+	}
+	if response.ContentLength > maximum {
+		return nil, errors.New("response exceeds size limit")
+	}
+	body, err := io.ReadAll(io.LimitReader(response.Body, maximum+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(body)) > maximum {
+		return nil, errors.New("response exceeds size limit")
+	}
+	return body, nil
+}
 func HttpResolveRedirect(targetUrl string) string {
 	if !security.IsValidURL(targetUrl) {
 		return targetUrl

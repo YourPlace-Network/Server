@@ -6,10 +6,10 @@ import (
 	"YourPlace/src/core/middleware"
 	"YourPlace/src/core/network"
 	"YourPlace/src/core/security"
+	"errors"
 	"io"
 	"mime"
 	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -181,6 +181,7 @@ func streamLocalFileInline(c *gin.Context, database *db.Database, localFile map[
 		mimeType = "application/octet-stream"
 	}
 	c.Header("Cache-Control", "private, no-store, must-revalidate")
+	c.Header("Content-Security-Policy", "sandbox; default-src 'none'; base-uri 'none'; form-action 'none'")
 	c.Header("Content-Type", mimeType)
 	http.ServeContent(c.Writer, c.Request, fileInfo.Name(), fileInfo.ModTime(), fileHandle)
 }
@@ -341,13 +342,13 @@ func FilesRoutes(router *gin.Engine, database *db.Database, ipfs *network.IPFS, 
 			c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"status": "IPFS not available"})
 			return
 		}
-		const maxUploadSize = 100 << 30
-		if c.Request.ContentLength > maxUploadSize {
-			c.AbortWithStatusJSON(http.StatusRequestEntityTooLarge, gin.H{"status": "File size exceeds limit"})
-			return
-		}
 		form, err := c.MultipartForm()
 		if err != nil {
+			var tooLarge *http.MaxBytesError
+			if errors.As(err, &tooLarge) {
+				c.AbortWithStatusJSON(http.StatusRequestEntityTooLarge, gin.H{"status": "File size exceeds limit"})
+				return
+			}
 			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"status": "No file uploaded"})
 			return
 		}
@@ -438,42 +439,16 @@ func FilesRoutes(router *gin.Engine, database *db.Database, ipfs *network.IPFS, 
 			return
 		}
 		requestData.URL = security.SanitizeNonPrintable(strings.TrimSpace(requestData.URL))
-		parsedURL, err := url.Parse(requestData.URL)
-		if err != nil || parsedURL.Host == "" || (parsedURL.Scheme != "http" && parsedURL.Scheme != "https") {
-			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"status": "Invalid URL"})
-			return
-		}
-		if security.IsPrivateHost(parsedURL.Hostname()) {
-			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"status": "Invalid URL"})
-			return
-		}
-		client := &http.Client{
-			Timeout: 30 * time.Second,
-			CheckRedirect: func(req *http.Request, via []*http.Request) error {
-				if len(via) >= 10 {
-					return http.ErrUseLastResponse
-				}
-				if req.URL == nil || req.URL.Host == "" || security.IsPrivateHost(req.URL.Hostname()) {
-					return http.ErrUseLastResponse
-				}
-				return nil
-			},
-		}
-		req, err := http.NewRequest(http.MethodGet, requestData.URL, nil)
+		resp, err := security.GetPublicURL(c.Request.Context(), requestData.URL, 30*time.Second)
 		if err != nil {
-			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"status": "Invalid URL"})
-			return
-		}
-		resp, err := client.Do(req)
-		if err != nil {
+			if errors.Is(err, security.ErrInvalidPublicURL) {
+				c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"status": "Invalid URL"})
+				return
+			}
 			c.AbortWithStatusJSON(http.StatusBadGateway, gin.H{"status": "Failed to fetch external resource"})
 			return
 		}
 		defer resp.Body.Close()
-		if resp.Request == nil || resp.Request.URL == nil || resp.Request.URL.Host == "" || security.IsPrivateHost(resp.Request.URL.Hostname()) {
-			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"status": "Invalid URL"})
-			return
-		}
 		if resp.StatusCode != http.StatusOK {
 			c.AbortWithStatusJSON(http.StatusBadGateway, gin.H{"status": "External resource returned error"})
 			return

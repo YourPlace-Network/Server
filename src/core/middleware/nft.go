@@ -7,10 +7,13 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func NFTBodyLimitMiddleware() gin.HandlerFunc {
+func RequestBodyLimitMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var maximum int64
-		switch strings.TrimRight(c.Request.URL.Path, "/") {
+		path := strings.TrimRight(c.Request.URL.Path, "/")
+		switch path {
+		case "/files/upload":
+			maximum = 100 << 30
 		case "/login/wallet/pera":
 			maximum = 32768
 		case "/settings/content/nft", "/nft/welcome/accept":
@@ -26,6 +29,10 @@ func NFTBodyLimitMiddleware() gin.HandlerFunc {
 			return
 		}
 		if c.Request.ContentLength > maximum {
+			if path == "/files/upload" {
+				c.AbortWithStatusJSON(http.StatusRequestEntityTooLarge, gin.H{"status": "File size exceeds limit"})
+				return
+			}
 			c.AbortWithStatus(http.StatusRequestEntityTooLarge)
 			return
 		}

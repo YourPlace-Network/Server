@@ -428,7 +428,7 @@ func StartWebServer(database *db.Database, _blockchain *blockchain2.Blockchain, 
 	router.Use(middleware.GatewayMiddleware(gateway))
 	router.Use(middleware.LoopbackMiddleware(port, gateway, gatewayMintEnabled))
 	router.Use(middleware.LoopbackRedirectMiddleware(port))
-	router.Use(middleware.NFTBodyLimitMiddleware())
+	router.Use(middleware.RequestBodyLimitMiddleware())
 	router.Use(middleware.CSRFMiddleware(middleware.CSRFConfig{CryptoSeed: cryptoSeed}))
 	router.Use(middleware.AuthMiddleware(cryptoSeed, database, gateway, _blockchain.ValidateSessionAuthority))
 	if !installed && !gateway {
